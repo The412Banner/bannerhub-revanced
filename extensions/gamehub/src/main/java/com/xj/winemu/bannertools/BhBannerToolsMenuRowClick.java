@@ -362,6 +362,25 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
     }
 
     /** Game-details More Menu (Lx57;->a): appends an Liae row. */
+    /**
+     * 7.0.0 site 1: called on the FINISHED (read-only) More-Menu list returned by
+     * CollectionsKt.build(); returns a copy with the Banner Tools row appended.
+     * Falls back to the original list on any failure.
+     */
+    public static java.util.List<Object> withBannerToolsRow(Object built) {
+        if (!(built instanceof java.util.List)) {
+            return safeReturn(built);
+        }
+        try {
+            java.util.ArrayList<Object> out = new java.util.ArrayList<>((java.util.List<?>) built);
+            appendBannerToolsRowTo(out);
+            return out;
+        } catch (Throwable t) {
+            Log.w(TAG, "withBannerToolsRow failed", t);
+            return safeReturn(built);
+        }
+    }
+
     public static void appendBannerToolsRowTo(Object menuList) {
         try {
             if (!(menuList instanceof java.util.List)) return;

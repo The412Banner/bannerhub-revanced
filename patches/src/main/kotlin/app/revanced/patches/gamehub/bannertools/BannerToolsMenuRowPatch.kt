@@ -129,12 +129,29 @@ val bannerToolsMenuRowPatch = bytecodePatch(
             is RegisterRangeInstruction -> buildIns.startRegister
             else -> error("BannerToolsMenuRowPatch: unexpected build() invoke form ${buildIns.opcode}")
         }
-        val site1Call = if (builderReg <= 15) {
-            "invoke-static {v$builderReg}, $CLICK_HANDLER->appendBannerToolsRowTo(Ljava/lang/Object;)V"
-        } else {
-            "invoke-static/range {v$builderReg .. v$builderReg}, $CLICK_HANDLER->appendBannerToolsRowTo(Ljava/lang/Object;)V"
+        // 7.0.0: inject AFTER build()'s move-result, on the finished list. A call
+        // inserted BEFORE build() is skipped on the imported-game path: the
+        // branch label (:goto_67 at g7e.smali a:5070) stays on the build
+        // instruction, so jumps to it bypass anything placed in front of it
+        // (device-proven pre11: no row, no log). Nothing branches between
+        // build() and its move-result-object.
+        val moveRes = instructions[buildIdx + 1]
+        require(moveRes.opcode == Opcode.MOVE_RESULT_OBJECT) {
+            "BannerToolsMenuRowPatch: expected move-result-object after build()"
         }
-        menuMethod.addInstructions(buildIdx, site1Call)
+        val resultReg = (moveRes as OneRegisterInstruction).registerA
+        val site1Call = if (resultReg <= 15) {
+            "invoke-static {v$resultReg}, $CLICK_HANDLER->withBannerToolsRow(Ljava/lang/Object;)Ljava/util/List;"
+        } else {
+            "invoke-static/range {v$resultReg .. v$resultReg}, $CLICK_HANDLER->withBannerToolsRow(Ljava/lang/Object;)Ljava/util/List;"
+        }
+        menuMethod.addInstructions(
+            buildIdx + 2,
+            """
+                $site1Call
+                move-result-object v$resultReg
+            """.trimIndent(),
+        )
 
         // ── Injection 2: library-tile popup (6.0.7 Ly7c;->f) ───────────────
         // 6.0.4 Lted;->f(Lued;..Lv83;I)V → Ly7c;->f(Lz7c;Lgv6;Lev6;ZLfyc;Leh3;I)V

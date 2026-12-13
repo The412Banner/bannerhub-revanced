@@ -275,6 +275,21 @@ jobs:
           path: apks/
           merge-multiple: true
 
+      - name: Carry the v6 Explore file (bh_explore.json)
+        # BannerHub v6 apps read releases/latest/download/bh_explore.json. When a
+        # v7 release is Latest it must carry the newest v6 copy, otherwise v6
+        # Explore stops updating (it keeps its cached copy).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V6TAG=$(gh release list -R "$GITHUB_REPOSITORY" -L 100 --json tagName,isDraft \
+            --jq '[.[]|select(.isDraft|not)|.tagName|select(test("^v[0-9.]+-6[0-9]{2}$"))][0] // empty')
+          if [ -n "$V6TAG" ] && gh release download "$V6TAG" -R "$GITHUB_REPOSITORY" -p bh_explore.json -D shared/v6; then
+            echo "v6 Explore file from $V6TAG"
+          else
+            echo "::warning::no v6 bh_explore.json found; v6 Explore keeps its cached copy"
+          fi
+
       - name: List release files
         run: |
           echo "=== APKs ==="
@@ -368,3 +383,4 @@ jobs:
             shared/*.rvp
             shared/rve/*.rve
             shared/bh_explore_700.json
+            shared/v6/bh_explore.json

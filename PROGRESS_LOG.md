@@ -1,5 +1,12 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — pre16 tag fixed + v6 Explore file on the v7 Latest release (user "1 2 yes")
+
+- Tag v1.0.0-700-pre16 moved d4ec7161 → e6ef07ca (the built commit) via ref PATCH (release stays published + Latest, 13 assets kept); old target saved as refs/backup/20261213/tag-v1.0.0-700-pre16-before-retag.
+- v6's bh_explore.json (from v1.0.2-631, sha256 6c4c4d15…, version 1.0.2-631 / 631010002) uploaded to v1.0.0-700-pre16 → releases/latest/download/bh_explore.json serves the v6 file again; bh_explore_700.json still serves v7.
+- e5b2426: release.yml downloads bh_explore.json from the newest non-draft v6 release (tag v*-6NN) and attaches it, so later v7 releases keep v6 Explore working. Not yet run in CI.
+- Release description rewritten in plain words (8a31737 = template).
+
 ## 2026-12-13 — v7 made Latest + default branch (user word "make it latest release and default branch")
 
 - Backups: refs/backup/20261213/gamehub-631-build-before-v7-default, refs/backup/20261213/gamehub-700-build-at-v7-default.

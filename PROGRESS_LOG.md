@@ -1,5 +1,15 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — v7 cleanup round (gamehub-700-build 364cec7; pre14 + pre15 device-proven on RM12) — not released
+
+**User decisions 12-13:** remove features GameHub 7 now has; recommended driver = latest rutabaga; "7 replaces 6 with a warning that it's still beta and should be installed separately".
+
+**Built:** GOG menu row / GOG Rust engine bundle / GOG activities / recording-audio settings activity `use = false`; Banner Tools = Vibration · Game ID · Overlay · Root · Components; Explore drops `gog` cards; Component Manager kept (GameHub 7 imports only DXVK/VKD3D/driver ZIPs, no translators — checked on device). Explore: v7 manifest asset `bh_explore_700.json` (release + reattach workflows), cache `bh_explore_cache_700.json`, prefs `bh_explore_700` (pre14 showed the 6.3.1 notes from releases/latest). README top + "What's new in v1.0.0-700" (feeds the in-app What's New) + beta / install-separately warning; release.yml notes rewritten for v7, title "BannerHub v7", new `prerelease` input (pre-release, never Latest).
+
+**Device (RM12):** pre14 — Banner Tools tiles open the right tools, landscape list popup has Banner Tools (7th row, scroll), Component Manager header below the status bar, Explore without GOG. pre15 (run 49082842338) — Explore What's New = v7 text.
+
+**Server (bannerhub-api feat/v7-plugin-200 7668768, deployed, not yet on main):** executeScript on /v7 + Qualcomm recommends rutabaga-26.11.17 (device-proven A850, 60 fps); v6 unchanged (live md5).
+
 ## 2026-12-13 — ✅ BannerHub v7 device test round on the Red Magic 12 Pro (pre6 → pre12, gamehub-700-build 96858b4 = pre13) — DEVICE-PROVEN (RM12), not released
 
 **Why:** user order 12-12: hand over ONE working v7 APK (privacy, our API, login patched).

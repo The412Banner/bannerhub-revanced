@@ -18,6 +18,14 @@
 
 **Open / Next:** Worker must serve `/v7/*` (legacy) + verbatim `/<svc>/v3/*` and the 7.0 PluginDelivery manifest (schema 50) — until then PC Engine cannot install with the redirect on. Device test: login-free home + import + launch, menus/Banner Tools rows, Explore tab, privacy defaults surviving the first-run agreement. Strip cloud gaming still `-d`.
 
+**Follow-up 2026-12-12 ~23:30 EST (coordinator items, CI pre5 49062846253 + pre6 49063593677, SEVERE 0, 9/9 green):**
+- Plugin signer: 7.0 never compares the plugin cert with the app or a pin (only "readable signer" in `gtj`/`p3f`; `com.combo` ValidationStrategy gone) → plugin 201-50 signed with the BannerHub key loads without any host bypass; the 6.3.1 bypass stays pinned to 6.3.1.
+- Component Manager: injected rows are now written in the 7.0 plugin's Gson `xjp/jhc`/`xjp/es2` shape (same field names as 6.3.1 + `dotnetRuntime`, `subType` "Fex"/"cross86"; Box64 hidden on 7.0), id never -1 (plugin's built-in FEX marker), `:pcengine_b` restarted too.
+- zstd: vendored aircompressor 0.27 zstd decoder (Apache-2.0, decompress only, Unsafe → byte[] accessor) in `components/zstd/` (+ LICENSE/NOTICE, README credits); BhTzstReader uses it when the host has no zstd-jni. JVM-checked byte-identical vs zstd 1.5 (levels 1–22, --long, multi-frame, 245 MB tar, Cross86 0.1.0 .wcp).
+- API: the `/v7` tag moved into the Online env HOST (`…workers.dev/v7`, `ApiPathPrefix.workerHost()`); "Prefix API path" patch + v3-map hooks removed. All host calls → `/v7/<path>`, v3 routes Gin-signed over the untagged path — matches Worker `feat/v7-plugin-200` (is70 aliases/stubs/header passthrough) and the plugin's `/v7p` scheme.
+- Login: host `onTokenInvalid` (`La02;->b`) → no-op; one shared synthetic user id (repo getter, fake profile/token, seeder, Game Library capability `Lhwi;`).
+- Env guard: `server_environment=online` written to `xj_server_environment` (main process, only when unset).
+
 ## 2026-10-27 — 📄 Upstream GameHub 6.3.2 (vc143) diffed against 6.3.1 — REPORT ONLY, no rebase started
 
 **What:** `gamehub_reports/GAMEHUB_632_vs_631_DIFF.md`. apktool 3.0.3 + jadx 1.5.6 on both base APKs; diffs of zip listing, manifest, dex strings, Compose strings, Room SQL and `libsteamkit_core.so`.

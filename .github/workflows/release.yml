@@ -299,6 +299,45 @@ jobs:
 
             > ⚠️ **Beta — install separately.** BannerHub v7 uses the same app names and signing key as BannerHub v6, so installing a v7 APK over the same v6 variant **replaces your v6 install**, and the GameHub 6.3.1 → 7.0 data move is XiaoJi's and **has not been tested**. To keep v6, install a **different v7 variant** (for example `Normal-GHL` or `PuBG` next to your v6 `Normal`), or uninstall v6 and do a clean install. Back up anything you care about first. **USE AT YOUR OWN RISK.**
 
+            **Tested so far** on one phone (Red Magic 12 Pro, Adreno 850): starts without a login, imports and runs a PC game with BannerHub's components and drivers, Steam OS opens to the Steam sign-in screen, and the app talks only to the BannerHub server and download servers. **Not tested yet:** other phones, signing in to Steam / Epic / GOG and playing a store game, and launching games from Beacon / ES-DE.
+
+            ## ✨ What's new in v7
+
+            - **Built on GameHub 7.0.0** (English build, versionCode 144). GameHub 7 runs Valve's real Steam client and Epic / GOG inside its own Game Library plugin; BannerHub delivers that plugin.
+            - **GameHub 7 component catalog** on the BannerHub server: 11 newer FEX builds, GameHub's new Cross86 x86 translator, 13 GPU drivers (newer Turnip and rutabaga, including Mali builds), 2 more DXVK and 3 more VKD3D versions, Steam client 1030, 12 game fixes, firmware 1.6.7 and the Proton 11 1.2.8 package.
+            - **rutabaga 26.11.17 is the recommended driver on Snapdragon.** The old default (Turnip v25) does not start on Adreno 8xx.
+            - **GameHub 7's new gateway goes through BannerHub too.** The BannerHub server signs these calls with one generic identity, so XiaoJi's servers never see your IP or device. Presence, play-time, task-center and feature-flag calls are blocked.
+            - **New privacy blocks for GameHub 7:**
+              - Google ads in the English build are off (the ad SDK never starts, no ad block in search).
+              - Xiaomi, Huawei, Meizu, vivo and Firebase push are off, and the push-only permissions are removed.
+              - Analytics events are cut at the source (the host event queue and the Firebase relay the plugins report through).
+              - First-start defaults: "product experience improvement" data sharing off, a random device ID instead of your Android ID, and Steam "network acceleration" (XiaoJi proxy rules) off. They are set once; if you change one later, it stays your way.
+              - PC Engine plugin: no per-session performance reports (FPS, power, temperature, RAM), heartbeat, launch checks, event uploads or task-center play time.
+
+            ## 🔄 What's changed from v6
+
+            - **Steam, Epic and GOG** now come from GameHub 7's Game Library plugin. BannerHub's own GOG store from v6 is retired.
+            - **Steam · Friends in-game overlay** is not in v7. GameHub 7 removed its built-in Steam stack, so the overlay has nothing to attach to.
+            - **Recording-compatible audio** switch removed (GameHub 7 has no equivalent).
+            - **Banner Tools** now has 5 tiles: Vibration · Game ID · Overlay · Root · Components. Audio and GOG left with the features above.
+            - **Component Manager stays.** GameHub 7 can import DXVK, VKD3D and GPU drivers itself, but not FEX / Cross86 / Box64 translators, so Component Manager is still the way to add those.
+            - **Server:** v7 uses its own `/v7` routes on the BannerHub server. v6 keeps `/v6`, unchanged.
+            - **Explore** news for v7 comes from its own file (`bh_explore_700.json`), so v6 and v7 never show each other's notes.
+            - **Debug logging** no longer makes the APK debuggable. On GameHub 7 that switches the plugin to XiaoJi's test server and breaks game launches; it is now a separate option, off by default.
+            - **Same package names and signing key as v6.** See the warning at the top.
+
+            ## 🛠️ What was rebuilt for v7
+
+            - **Every patch re-derived for GameHub 7.0.0.** 48 obfuscated names changed, so the per-game menus (PC Game Settings, Game ID, vibration, Banner Tools) are now found by stable text anchors instead of names. Future GameHub updates should break less.
+            - **Login bypass** rebuilt for GameHub 7's new account classes. The library database layout is unchanged, so it fits as before.
+            - **Server redirect** rebuilt: catalog, the `/v7` path prefix, the PC Engine plugin download, and a new redirect for GameHub 7's gateway.
+            - **PC Engine plugin** rebuilt from GameHub's build 200 as BannerHub build 202: talks only to the BannerHub server, always uses the live (not test) server, waits for firmware installs, picks up injected components, and has its tracking removed. The Game Library plugin (101) is served unmodified by the BannerHub server.
+            - **Firebase and Mob push blocks** fixed. GameHub 7 moved their start-up code, so the v6 patches no longer hit.
+            - **Component Manager** registers injected translators, DXVK and VKD3D in GameHub 7's new runtime store, so they show up in the pickers and are used at launch, and it reads zstd-packed component files with a built-in decoder.
+            - **Banner Tools row** back in every menu (game page More menu, landscape list popup) with its own gear icon.
+            - **App icon** fixed for GameHub 7's new adaptive icon layers.
+            - **Carried over:** Explore homepage, PC-accurate vibration, Game ID for Beacon / ES-DE / Daijishou, in-game performance HUD, Crashlytics off, and the 9 variants.
+
             <details>
             <summary><strong>⚠️ Separate projects &amp; compatibility (click to expand)</strong></summary>
 
@@ -307,48 +346,6 @@ jobs:
             - **BannerHub v7** *(this release)* is built on GameHub 7.0.0, which moved the PC Engine, Steam, Epic and GOG into downloadable plugins. Game compatibility differs from v6; this line has been tested on few devices so far.
 
             </details>
-
-            <details>
-            <summary><strong>✨ Everything BannerHub v7 offers (click to expand)</strong></summary>
-
-            - **No login required** — opens straight to your library; import and play games with no account.
-            - **Everything through the BannerHub server** — catalog, PC Engine plugin (BannerHub build 202), Game Library plugin, and GameHub 7's gateway calls. Gateway calls are signed there with one generic identity, so GameHub's servers never see your IP or device details; presence, play-time and feature-flag calls are blocked.
-            - **GameHub 7 component catalog** — newest FEX builds, GameHub's Cross86 translator, rutabaga Turnip drivers (the default on Snapdragon), DXVK / VKD3D versions, a newer Steam client, firmware 1.6.7 and Proton 11 1.2.8, all hosted by BannerHub.
-            - **Steam, Epic and GOG** — GameHub 7's own Game Library plugin, delivered by BannerHub.
-            - **Component Manager** — inject your own FEX / Cross86 / Box64 translators, DXVK, VKD3D and GPU-driver ZIPs; injected translators register in GameHub 7's runtime store so they are selectable and used at launch.
-            - **Privacy-hardened** — Firebase / analytics off, ad personalisation off, push off, no performance or play-time reports from the PC Engine plugin, Steam "accelerator" rules off.
-            - **PC-accurate controller vibration** — real XInput rumble with per-game settings.
-            - **Game ID** for launching from Beacon / ES-DE / Daijishou.
-            - **BannerHub Explore homepage**, **in-game performance HUD** (root for the clock controls), **Banner Tools** (Vibration · Game ID · Overlay · Root · Components).
-            - **9 variants** with their own package names and launcher labels (`Original` replaces stock GameHub).
-
-            </details>
-
-            ## What's new in ${{ needs.build.outputs.version }}
-
-            ### 🔁 Rebased onto GameHub 7.0.0 (versionCode 144)
-
-            Every BannerHub patch was re-derived for GameHub 7.0.0 (English build). The per-game menus are now found by stable text anchors instead of obfuscated names, so future GameHub updates break less.
-
-            ### 🌐 Everything goes through the BannerHub server
-
-            GameHub 7 talks to a new set of servers. The BannerHub server now answers the 7.0 catalog, serves the PC Engine plugin (build 202) and the Game Library plugin, and signs GameHub 7's gateway calls with a generic identity. BannerHub v6 users are not affected.
-
-            ### 🧩 GameHub 7 component catalog
-
-            The catalog now includes the components from GameHub 7's own list: 11 newer FEX builds, GameHub's Cross86 translator, 13 GPU drivers (newer Turnip and rutabaga, including Mali builds), more DXVK and VKD3D versions, a newer Steam client, firmware 1.6.7 and the Proton 11 1.2.8 package. On Snapdragon phones the recommended driver is now rutabaga 26.11.17.
-
-            ### 🎮 Steam, Epic and GOG built in
-
-            GameHub 7's Game Library plugin brings Steam, Epic and GOG (link your account, library, downloads). BannerHub's own GOG store is retired in v7.
-
-            ### 🛠️ Component Manager for GameHub 7
-
-            Injected translators now register in GameHub 7's runtime store, so they are selectable and used at launch. GameHub 7 itself can import only DXVK, VKD3D and GPU drivers, so Component Manager stays the way to add FEX / Cross86 / Box64.
-
-            ### Removed in v7
-
-            BannerHub's GOG store (GameHub 7 has its own) and the recording-compatible audio switch (no GameHub 7 equivalent).
 
             <details>
             <summary><strong>📥 Variants &amp; install notes</strong></summary>
@@ -366,7 +363,7 @@ jobs:
             | Original | `com.xiaoji.egggame` | `…-Original.apk` |
 
             - **Same package names as BannerHub v6** — installing a v7 variant over the same v6 variant replaces it (see the warning at the top). Pick a different variant to keep both.
-            - **Signing**: public BannerHub test keystore, unchanged. Fingerprints in [`keystore/README.md`](https://github.com/${{ github.repository }}/blob/gamehub-700-build/keystore/README.md).
+            - **Signing**: public BannerHub test keystore, unchanged. Fingerprints in [`keystore/README.md`](https://github.com/The412Banner/bannerhub-revanced/blob/gamehub-700-build/keystore/README.md).
             - **First launch needs network**: the app downloads the BannerHub PC Engine plugin (~25 MB); the first game launch downloads firmware 1.6.7 (~200 MB); Steam / Epic / GOG download the Game Library plugin (~180 MB) on first use.
             - Base APK is unmodified XiaoJi GameHub 7.0.0 English (versionCode 144); only what the patches need is changed. Built with ReVanced CLI 6.0.0 from `gamehub-700-build`.
 
@@ -374,7 +371,8 @@ jobs:
 
             ### Credits
 
-            PC-accurate controller vibration is built on **[TideGear](https://github.com/TideGear)**'s [GameHub-Vibration-Fix](https://github.com/TideGear/GameHub-Vibration-Fix) (PR #80 + PR #91), adapted with explicit permission, deriving from [GameNative](https://github.com/utkarshdalal/GameNative) (PR #1214). Components are the work of their projects (DXVK, VKD3D-Proton, Box64, FEX, Mesa Turnip and others); full credits in the [README](https://github.com/${{ github.repository }}/blob/gamehub-700-build/README.md#credits).
+            PC-accurate controller vibration is built on **[TideGear](https://github.com/TideGear)**'s [GameHub-Vibration-Fix](https://github.com/TideGear/GameHub-Vibration-Fix) (PR #80 + PR #91), adapted with explicit permission, deriving from [GameNative](https://github.com/utkarshdalal/GameNative) (PR #1214). The built-in zstd decoder for component files comes from [airlift/aircompressor](https://github.com/airlift/aircompressor) (Apache 2.0, a Java port of [Zstandard](https://github.com/facebook/zstd)). Components are the work of their projects (DXVK, VKD3D-Proton, Box64, FEX, Mesa Turnip and others); full credits in the [README](https://github.com/The412Banner/bannerhub-revanced/blob/gamehub-700-build/README.md#credits).
+
           files: |
             apks/BannerHub-V7-*.apk
             shared/*.rvp

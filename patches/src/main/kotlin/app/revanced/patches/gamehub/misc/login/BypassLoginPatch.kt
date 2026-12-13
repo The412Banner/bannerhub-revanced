@@ -231,6 +231,14 @@ private const val AUTH_INTERFACE         = "Luy1;"
 @Suppress("unused")
 private const val AUTH_TOKEN             = "Lxm30;"
 
+// The ONE synthetic user id. Must equal FakeAuthToken.FAKE_USER_ID (which
+// FakeUserAccount, FakeAccountDbSeeder and the GOG helpers reuse): on 7.0 the
+// library read-key (h() profile .a), the library write-key (repo userId getter
+// below), the seeded user_account/auth_token rows AND the Game Library plugin's
+// user id (host capability Lhwi;: state().user_id = uy1.h().value?.a, write
+// calls check expected_user_id against uy1.d()?.a) all have to be this string.
+private const val FAKE_USER_ID = "99999"
+
 // Structural anchors — unobfuscated ctor parameter types, immune to R8 renaming.
 private const val GAME_LIB_DATABASE = "Lcom/xiaoji/egggame/game/database/GameLibraryDatabase;"
 private const val NAV_BACK_STACK    = "Landroidx/navigation3/runtime/NavBackStack;"
@@ -648,7 +656,7 @@ val bypassLoginPatch = bytecodePatch(
                     it.opcode == Opcode.INVOKE_INTERFACE &&
                         it.getReference<MethodReference>()?.definingClass == AUTH_INTERFACE
                 } == true
-        }.returnEarly("99999")
+        }.returnEarly(FAKE_USER_ID)
 
         // -----------------------------------------------------------------
         // AUTH_INTERFACE.f() — default method returning the auth-token
@@ -714,6 +722,53 @@ val bypassLoginPatch = bytecodePatch(
                 """,
             )
         }
+
+        // -----------------------------------------------------------------
+        // 7.0.0: token manager onTokenInvalid → no-op.
+        //
+        // On a 401 with an invalid token the host deletes the current auth_token
+        // row (7.0.0 La02;->b(Lru20;)Object: `DELETE FROM auth_token WHERE user_id
+        // = ?` via an Luu0; lambda, else `DELETE FROM auth_token` via Lmb;), which
+        // wipes the seeded synthetic token; the seeder only re-adds it within 60 s,
+        // and anything keyed on the session in between sees "no user". Return
+        // Unit at entry instead (the PC plugin's own copy, xjp/hy.b, is patched in
+        // our plugin build). The class is the only one whose ctor takes
+        // (AUTH_INTERFACE, <the token source AUTH_IMPL also takes>, …) — 7.0.0
+        // La02;-><init>(Luy1;Lvz1;Lowx;)V — and b is its 1-param method that reads
+        // AUTH_INTERFACE.i() and runs two DBUtil.performSuspending writes.
+        // 6.3.1 had the same in Ls72;->b(Lx0z;) (never patched there).
+        // -----------------------------------------------------------------
+        val tokenSource = firstMethod {
+            definingClass == AUTH_IMPL && name == "<init>" && parameterTypes.size >= 2
+        }.parameterTypes[1].toString()
+        val tokenManager = firstMethod {
+            name == "<init>" &&
+                parameterTypes.size == 3 &&
+                parameterTypes[0].toString() == AUTH_INTERFACE &&
+                parameterTypes[1].toString() == tokenSource
+        }.definingClass
+        firstMethod {
+            definingClass == tokenManager &&
+                parameterTypes.size == 1 &&
+                returnType == "Ljava/lang/Object;" &&
+                implementation?.instructions?.let { ins ->
+                    ins.any {
+                        it.opcode == Opcode.INVOKE_INTERFACE &&
+                            it.getReference<MethodReference>()?.let { r ->
+                                r.definingClass == AUTH_INTERFACE && r.name == "i"
+                            } == true
+                    } && ins.count {
+                        it.opcode == Opcode.INVOKE_STATIC &&
+                            it.getReference<MethodReference>()?.name == "performSuspending"
+                    } >= 2
+                } == true
+        }.addInstructions(
+            0,
+            """
+                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v0
+            """,
+        )
 
         // NAVIGATOR is still resolved (and asserted to exist) so that a future base
         // reshuffle that removes the navigator seam fails loudly here rather than

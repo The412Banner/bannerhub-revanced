@@ -24,7 +24,8 @@ import app.revanced.extension.gamehub.debug.DebugTrace;
  * Empty strings for every String field are safe.
  */
 public final class FakeUserAccount {
-    private static final String FAKE_USER_ID = "99999";
+    // One id everywhere: same constant the token, the DB seeder and the patch use.
+    private static final String FAKE_USER_ID = FakeAuthToken.FAKE_USER_ID;
 
     /** R8-mangled class name of the user-account data class. Update on base APK bump. */
     // 6.1.0: Lkbm; -> Lhfr; (= "UserProfile", .a = userId). Its ctor GAINED a param

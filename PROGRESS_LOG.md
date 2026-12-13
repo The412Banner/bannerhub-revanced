@@ -1,5 +1,23 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-12 — 🔁 GameHub 7.0.0 English (vc144) port: all patches re-derived, smoke SEVERE 0 (gamehub-700-build) — CI-GREEN, NOT device-tested
+
+**Why:** first 7.0 smoke (run 49052782661, pre1) had 12 SEVERE (Bypass login, Debug logging, Firebase auto-init, Mob push, Explore hijack, PC engine validation, the per-game menu keystone + 4 dependents, Show PC Game Settings).
+
+**Built (branch gamehub-700-build):**
+- Login: auth interface/impl/decorator/token/profile keep the 6.3.1 shape (m62→uy1, t62→bz1, h10→ix, xuz→xm30, jqz→zh30, far→d3v, collector jar→f3v); repo userId getter now structural (k→g). AppDatabase v20 + `user_account`/`auth_token` DDL unchanged; PC Engine 200 still builds its user flows from egggame.db → DB seeder still applies.
+- Debug logging: probes structural (repo save = GameInfo/LaunchMethod params, reporter read off the catch). `android:debuggable` split into opt-in **Debuggable APK** (off): the 7.0 PC plugin picks the TEST server when debuggable (plugin xjp/ybd + xjp/ae) → 401 launches.
+- API: one tag constant `ApiPathPrefix.TAG = "v7"`. 7.0's v3 route map (m1h.f/m1h.a) is fed the untagged path, so mapped routes leave as `/<svc>/v3/<route>` with their Gin-v3 signature (covers `__path`); unmapped routes keep `/v7/` + legacy signature. Plugin-manifest redirect anchored on the generic `PluginDeliveryCatalog` fetcher only (Game Library has its own) and built from the same tag.
+- Menus: new `common/MenuSites.kt` finds the 3 per-game menu builders by data-class toString prefixes (no letters); Banner Tools rows built from a native row's class/icon, ctor chosen by param types. PC Game Settings label = Lbh10;->Q0.
+- Explore hijack: tab enum kgg→fji (ski.v). Firebase auto-init + Mob bootstrap moved to AndroidApp's base class Ltf2; (matched via superclass chain).
+- Gated (pinned 6.3.1, WARNING on 7.0): combo ValidationStrategy bypass (com.combo gone; 7.0 plugin manager only needs a readable signer), Steam chat overlay set (host SteamKit stack gone; Valve's client lives in the Game Library plugin).
+- Icon: 7.0 adaptive foreground is `ic_launcher_foreground_badge` → replaced too. Components: zstd decoder probe first (7.0 removed zstd-jni; `ql3` reused).
+- Privacy (telemetry audit N1–N13, N15, N16): Disable analytics events (Honor switch, relay provider, event facade, BI queue), Privacy defaults (product-experience off, random device id, Steam acceleration off; main process, only when absent), Disable Google ads, Disable vendor push, Firebase Sessions/consent flags, GET_INSTALLED_APPS + install-referrer perms, Mob init + credential meta, OTA host → 127.0.0.1 (JieLi libs kept), Haima WebRTC stub re-anchored (patch still `-d`).
+
+**CI:** pre2 49058213530 (SEVERE 0), pre3 49058680601 (SEVERE 0), pre4 49060482791 (SEVERE 0, 46 succeeded, 9/9 variants green). Static check of pre3 Normal APK: no debuggable flag, both launcher drawables replaced, hooks present in g7e/pwm/j9l/bz1/ix/m1h.
+
+**Open / Next:** Worker must serve `/v7/*` (legacy) + verbatim `/<svc>/v3/*` and the 7.0 PluginDelivery manifest (schema 50) — until then PC Engine cannot install with the redirect on. Device test: login-free home + import + launch, menus/Banner Tools rows, Explore tab, privacy defaults surviving the first-run agreement. Strip cloud gaming still `-d`.
+
 ## 2026-10-27 — 📄 Upstream GameHub 6.3.2 (vc143) diffed against 6.3.1 — REPORT ONLY, no rebase started
 
 **What:** `gamehub_reports/GAMEHUB_632_vs_631_DIFF.md`. apktool 3.0.3 + jadx 1.5.6 on both base APKs; diffs of zip listing, manifest, dex strings, Compose strings, Room SQL and `libsteamkit_core.so`.

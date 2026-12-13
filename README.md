@@ -30,23 +30,20 @@
 
 ---
 
-> ## ⚠️ Important — please read before installing
+> ## ⚠️ Beta — please install separately
 >
-> **BannerHub v6 does NOT replace BannerHub 3.7.x or BannerHub Lite — they are SEPARATE projects.**
+> **BannerHub v7 is still a beta.** It is built on XiaoJi GameHub 7.0.0 and has been tested on few devices so far.
 >
-> - [**BannerHub**](https://github.com/The412Banner/BannerHub) 3.7.x — built from the GameHub 5.3.5 ReVanced project by **PlayDay**.
-> - [**BannerHub Lite**](https://github.com/The412Banner/Bannerhub-Lite) — built from GameHub Lite 5.1.4 by **Producdevity**.
-> - **BannerHub v6** *(this repo)* — built from XiaoJi GameHub 6.0.x on a brand-new pipeline.
->
-> **None of the three are to be updated over by any of the others.** Each ships with its own package names, its own keystore, and its own component / Steam-client backend — Android won't accept an in-place update between them, and forcing one will leave you with a broken install. Uninstall first, then install the new project if you want to switch.
->
-> Keep in mind **BannerHub v6 is still a work in progress** and will re-release frequently as new base GameHub versions come out from XiaoJi upstream. **Compatibility is different** — don't expect every game that works on BannerHub 3.7.x or Lite to work on v6, and vice versa. v6 uses a **new component system and new Steam clients** and, thus far, has been **barely tested in general**.
+> - **It uses the same app names and signing key as BannerHub v6.** Installing a v7 APK over the same v6 variant **replaces your v6 install**, and the GameHub 6.3.1 → 7.0 data move is XiaoJi's and **has not been tested**.
+> - **To keep v6, install a different v7 variant** (for example `Normal-GHL` or `PuBG` next to your v6 `Normal`), or uninstall v6 first and do a clean install. Back up anything you care about.
+> - **BannerHub v6** (GameHub 6.3.1, branch `gamehub-631-build`) keeps working and is not changed by v7.
+> - [**BannerHub**](https://github.com/The412Banner/BannerHub) 3.7.x (GameHub 5.3.5, by **PlayDay**) and [**BannerHub Lite**](https://github.com/The412Banner/Bannerhub-Lite) (GameHub Lite 5.1.4, by **Producdevity**) are separate projects and never update over v6/v7.
 >
 > **USE AT YOUR OWN RISK.**
 
-**What it does** — removes the login requirement, redirects the catalog API to the BannerHub Cloudflare Worker, ships **preload-free** PC-accurate XInput rumble for Wine games (with a per-game settings dialog injected into both popup menus), adds in-app **GOG** sign-in / library / download-install reachable from a new BannerHub-owned **Explore** tab, mutes the UI feedback sounds (with an optional recording-compatible audio toggle), and rebrands the launcher icon + in-app artwork as BannerHub v6. Nine APK variants install side-by-side on the same device. (On the 6.0.9 base there's **no separate Lite** — XiaoJi's own −46% size pass already makes the full build smaller than the old 6.0.4 Lite, so the Lite concept is absorbed. See [What's new](#whats-new-in-v100-609).)
+**What it does** — removes the login requirement, routes the catalog, the PC Engine plugin, the Game Library plugin and GameHub 7's gateway calls through the BannerHub server (GameHub never sees your IP or device details), adds the newest GameHub 7 components, a Component Manager for your own translators / DXVK / VKD3D / drivers, PC-accurate controller rumble, Game ID for external launchers, the BannerHub Explore tab and Banner Tools, and switches off GameHub's analytics, ad personalisation, push and play-time reporting.
 
-> ✅ **In-place updates** — BannerHub releases are signed with a stable test keystore ([`keystore/README.md`](keystore/README.md)) so every stable installs on top of the previous one with no uninstall. The 6.0.9 line **shares the same keystore as the 6.0.8, 6.0.7 and 6.0.4 lines**, so `v1.0.0-609` installs straight over your existing BannerHub v6 — no uninstall needed when moving from the `-608`, `-607` or `-604` series. **One-time migration only applies if you're still on `v1.0.0-604` or older** (those used per-run ephemeral keys): uninstall once, then install. From there on, regular Android updates flow normally.
+> ✅ **In-place updates** — BannerHub releases are signed with a stable test keystore ([`keystore/README.md`](keystore/README.md)), so a newer v7 build installs over an older v7 build of the same variant with no uninstall. Because v6 and v7 share the keystore and package names, a v7 variant also installs **over** the same v6 variant — see the beta warning above.
 
 ## Table of contents
 
@@ -182,6 +179,8 @@ From `v1.1.0-604` onward, every release is signed with the **public test keystor
 Every CI release run prints the cert SHA-256 via `apksigner verify --print-certs` so the same fingerprint can be cross-checked against this README. See [`keystore/README.md`](keystore/README.md) for the full security model + the one-time migration note from `v1.0.0-604`-or-older.
 
 ## Patches applied
+
+> **v7 note:** the per-patch notes below were written across the 6.x line and are kept for history. On v7 (GameHub 7.0.0): the GOG store, recording-compatible audio, Steam chat overlay, GPU spoof, legacy renderer and offline component picker patches are **off**; new on v7 are **Route GameHub gateway through BannerHub API**, **Component Manager runtime store**, and the v7 server/plugin redirects. The exact set applied to every build is in each release's CI log.
 
 <details>
 <summary><strong>📦 Click to expand the full patch list (17 patches + disabled-by-default options)</strong></summary>

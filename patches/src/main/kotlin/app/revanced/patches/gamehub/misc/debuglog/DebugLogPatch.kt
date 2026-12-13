@@ -304,5 +304,30 @@ val debugLogPatch = bytecodePatch(
                 "invoke-static {p1}, $DEBUG_TRACE->bridgeFailure(Ljava/lang/Object;)V",
             )
         }
+
+        // PROBE 6 (7.0.0) - capability "plugin preparation" failures. The caller
+        // invoker (pluginbridge.android.caller.a, stable name) asks the registry to
+        // prepare the Provider plugin before every call; when that Result carries an
+        // exception it returns CapabilityNotReady "Capability plugin preparation
+        // failed for ..." and drops the exception. Log the exception right after
+        // Result.exceptionOrNull-impl hands it back (null = success, ignored).
+        firstMethod {
+            definingClass == "Lcom/xiaoji/egggame/pluginbridge/android/caller/a;" &&
+                name == "invoke" && parameterTypes.size == 2
+        }.apply {
+            val exIdx = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.INVOKE_STATIC &&
+                    getReference<MethodReference>()?.let {
+                        it.definingClass == "Lkotlin/Result;" && it.name == "exceptionOrNull-impl"
+                    } == true
+            }
+            val moveRes = getInstruction(exIdx + 1)
+            check(moveRes.opcode == Opcode.MOVE_RESULT_OBJECT) { "DebugLogPatch: no move-result after exceptionOrNull" }
+            val exReg = (moveRes as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            addInstructions(
+                exIdx + 2,
+                "invoke-static {v$exReg}, $DEBUG_TRACE->bridgePrepFailed(Ljava/lang/Throwable;)V",
+            )
+        }
     }
 }

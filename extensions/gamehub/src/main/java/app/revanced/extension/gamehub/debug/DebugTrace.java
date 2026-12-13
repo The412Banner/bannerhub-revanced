@@ -62,6 +62,15 @@ public final class DebugTrace {
      * first caller frames. Read by reflection so the extension does not need the
      * host's bridge classes at compile time. Never throws.
      */
+    /** 7.0.0 probe 6: cause of a "Capability plugin preparation failed". Null = success. */
+    public static void bridgePrepFailed(Throwable t) {
+        if (t == null) return;
+        try {
+            Log.w("BH-BRIDGE", "plugin preparation failed", t);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void bridgeFailure(Object failure) {
         try {
             String msg = null;

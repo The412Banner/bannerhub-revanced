@@ -1,5 +1,26 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — 📦 Component Manager (700): injected DXVK / VKD3D / FEX / cross86 registered in the 7.0 runtime store + screens fit the system bars (gamehub-700-build eeaf04a2) — CI-GREEN, NOT device-tested
+
+**Why:** on pre9 (RM12, PC Engine 202-50) an injected `Cross86-0.1.0-5d259ea1.wcp` extracted fine but showed GREY under Compatibility → Cross86 → Translator version; a tap logged `activation failed … state=null` / `Missing download URL for item -943248651`. Injected GPU drivers were fine.
+
+**Root cause (plugin 202 decompile, verified against the device registry):** 7.0 treats entry.type 3 (DXVK), 4 (VKD3D) and type 1 with subType Fex/cross86 as *runtime components* (`xjp/jhc.h()` → `xg9` DXVK/VKD3D/FEX/CROSS86). The picker's installed check `g21.E` → `vic.A` → `whc` → `vic.P` → `vic.O` → `vic.q` asks only the v3 store (`uc1.a(name, kind, version)` = `xjp/ah9` case 1 over `usr/runtime-components/v3/<id>-*`); no entry → `vic.O` rewrites the Extracted row to `None` and persists it (device: `COMPONENT:Cross86-0.1.0-5d259ea1` state None in `sp_winemu_unified_resources`). The row then reads NeedDownload, the tap goes to `g21.p0` → "Missing download URL". Launch resolves the selection with the same lookup (`ej1.b`) and links `<payload>/cross86-arm64ec.dll`/`cross86-wow64.dll` (FEX: `libarm64ecfex.dll`/`libwow64fex.dll`) into the prefix (`a09.c`). GPU drivers are `jhc.l()` and still pass from `components/<name>/` (`vic.q` directory fallback).
+
+**Store entry rules (ah9 / ch9.j / ch9.f / yg9):** dir name starts `<id>-`; `.component.json` = exactly `{schema:3 (number), id, kind, version, sha256 (64 hex), files:{path:{architecture, headerMachine}}}` (re-serialised and compared, no extra keys); id/kind/version must equal the registry row; files regular + not symlinks, PE machine == headerMachine; FEX needs both FEX dlls, cross86 needs `cross86-arm64ec.dll` + `cross86-wow64.dll` (+ optional `cross86-cache-service.exe`, nothing else); architecture = header machine except libarm64ecfex.dll / cross86-arm64ec.dll = ARM64EC. The plugin zeroes the `Wine builtin DLL` tag on translator dlls at install (`ch9.g`).
+
+**Built (eeaf04a2):**
+- New `components/BhRuntimeStore`: publishes `v3/<name>-<sha256>/` from `usr/home/components/<name>/` (DXVK/VKD3D `system32|syswow64/*.dll` lower-cased; FEX root or system32 dlls; cross86 from cross86 names or a FEX-slot build renamed), hard link with copy fallback, translator dlls copied + builtin tag zeroed, sha256 = digest over (path, file sha256), `.bh_injected` marker on our entries; `migrate` (missing entries + orphan cleanup), `removeAll`, `hasForeignEntry`.
+- Injector: EXTRACT + FOLDER routes publish after registering; failure is non-fatal, shown with the "Added" toast. PARK_TZST unchanged (plugin installs the archive itself).
+- New patch **"Component Manager runtime store"**: index-0 hook in `AndroidApp.onCreate` → `BhRuntimeStore.onAppStart` (main process, background thread, never restarts :pcengine) = migration for components injected by older builds. Component Manager `onResume` also migrates and restarts :pcengine when it wrote something.
+- Registry: Remove deletes our store entries; name check refuses a name the store already holds from the catalog; dangling-link sweep also covers links into `usr/runtime-components/`.
+- Layout: `BhComponentUi.applySystemBarInsets` (Android 15+): status bar / cutout on the header, side + nav bar + keyboard on the root — Component Manager, picker, download screen.
+
+**Checked off-device:** JVM run of BhRuntimeStore on the real Cross86 0.1.0 dlls, the plugin's Fex-20251025 dlls and dxvk-2.3.1-async dlls (pulled from the RM12): JSON byte-for-byte in the plugin's shape, a Python mimic of ah9+ch9.j+yg9 finds all three (and finds the plugin's own vkd3d-2.12 entry), wrong kind/version not found, second migrate writes nothing, orphan/removal/foreign checks OK, source dlls untouched.
+
+**CI:** pre10 run 49075034589 (headSha eeaf04a2 = pushed commit): all 9 variants green, release job skipped (no release). Patch Normal log (job 150957676534): SEVERE 0, 47 succeeded (pre9 46 + "Component Manager runtime store"), same 16 version-pinned WARNINGs as pre9. Normal APK dex holds BhRuntimeStore (+ `usr/runtime-components`, `.component.json`, `onAppStart`) and `applySystemBarInsets`.
+
+**Open / Next (device):** install pre10 → app start writes `v3/Cross86-0.1.0-5d259ea1-<sha>/` (logcat `BhRuntimeStore`), Cross86 version shows white, select, launch a game (cross86 dlls linked, game runs); inject a DXVK + a FEX .wcp and launch each; Remove → store entry gone. Unproven: that a FEX-slot cross86 build runs under the cross86 file names; the Worker catalog's same-named Cross86 row (bhpick drops an injected row whose name is already in the fetched page; downloading the catalog row would take over `COMPONENT:<name>`).
+
 ## 2026-12-12 — 🔁 GameHub 7.0.0 English (vc144) port: all patches re-derived, smoke SEVERE 0 (gamehub-700-build) — CI-GREEN, NOT device-tested
 
 **Why:** first 7.0 smoke (run 49052782661, pre1) had 12 SEVERE (Bypass login, Debug logging, Firebase auto-init, Mob push, Explore hijack, PC engine validation, the per-game menu keystone + 4 dependents, Show PC Game Settings).

@@ -1,14 +1,13 @@
 package app.revanced.patches.gamehub.misc.analytics
 
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.firstImmutableClassDefOrNull
 import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.gamehub.GAMEHUB_PACKAGE
 import app.revanced.patches.gamehub.GAMEHUB_VERSION
 import app.revanced.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 // =============================================================================
 // "Plan 11" — stop the app re-enabling Firebase/Crashlytics collection at runtime.
@@ -68,6 +67,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // The cut is still the first MONITOR_ENTER: after the FirebaseApp init, before
 // the re-enable, lock-balanced.
 private const val ANCHOR_STRING = "firebase_data_collection_default_enabled"
+private const val APP_CLASS = "Lcom/xiaoji/egggame/AndroidApp;"
 
 @Suppress("unused")
 val disableFirebaseAutoInitPatch = bytecodePatch(
@@ -84,12 +84,22 @@ val disableFirebaseAutoInitPatch = bytecodePatch(
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
 
     apply {
-        firstMethod {
-            definingClass == "Lcom/xiaoji/egggame/AndroidApp;" &&
-                implementation?.instructions?.any { ins ->
-                    (ins as? ReferenceInstruction)?.reference
-                        ?.let { it is StringReference && it.string == ANCHOR_STRING } == true
-                } == true
+        // 7.0.0: the helper moved UP into AndroidApp's abstract base Application
+        // class (7.0.0: Ltf2;->c()V, smali/tf2.smali:1312 — AndroidApp now
+        // `.super Ltf2;`). Same body: FirebaseApp.g/getInstance/a(), then the first
+        // `monitor-enter p0` (:≈1475) guards putBoolean(ANCHOR_STRING, true), then
+        // FirebaseCrashlytics + "firebase_crashlytics_collection_enabled" (:1627).
+        // So match the key in AndroidApp OR any app-owned superclass of it (walked
+        // up to android.app.Application); the Firebase SDK's own storage class
+        // (7.0.0 Ldp9;) is still excluded.
+        val appChain = buildSet {
+            var type: String? = APP_CLASS
+            while (type != null && type != "Landroid/app/Application;" && add(type)) {
+                type = firstImmutableClassDefOrNull(type)?.superclass
+            }
+        }
+        firstMethod(ANCHOR_STRING) {
+            definingClass in appChain
         }.apply {
             val cut = indexOfFirstInstructionOrThrow { opcode == Opcode.MONITOR_ENTER }
             addInstructions(cut, "return-void")

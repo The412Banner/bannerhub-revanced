@@ -1,6 +1,7 @@
 package app.revanced.patches.gamehub.misc.analytics
 
 import app.revanced.patcher.extensions.removeInstruction
+import app.revanced.patcher.firstImmutableClassDefOrNull
 import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
@@ -98,6 +99,8 @@ private val disableMobPushManifestPatch = resourcePatch {
 private const val MOB_SDK_PREFIX = "Lcom/mob/MobSDK;->submitPolicyGrantResult"
 private const val MOB_PUSH_PREFIX = "Lcom/mob/pushsdk/MobPush;->addPushReceiverInMain"
 
+private const val APP_CLASS = "Lcom/xiaoji/egggame/AndroidApp;"
+
 @Suppress("unused")
 val disableMobPushPatch = bytecodePatch(
     name = "Disable Mob Push tracking",
@@ -119,8 +122,19 @@ val disableMobPushPatch = bytecodePatch(
         //    "method on the app class that contains the submitPolicyGrantResult
         //    invoke" so the helper name doesn't matter. 6.0.7 renamed the app
         //    class Lcom/xiaoji/egggame/BaseAndroidApp; → Lcom/xiaoji/egggame/AndroidApp;.
+        // 7.0.0: the bootstrap moved from AndroidApp into its abstract base
+        // Application class (7.0.0: Ltf2;->d()V — submitPolicyGrantResult at
+        // tf2.smali:1994, addPushReceiverInMain at :2239), exactly like the Firebase
+        // helper (see DisableFirebaseAutoInitPatch). Match AndroidApp or any
+        // app-owned superclass of it; the second site is Llm50;->s(Context)V.
+        val appChain = buildSet {
+            var type: String? = APP_CLASS
+            while (type != null && type != "Landroid/app/Application;" && add(type)) {
+                type = firstImmutableClassDefOrNull(type)?.superclass
+            }
+        }
         firstMethod {
-            definingClass == "Lcom/xiaoji/egggame/AndroidApp;" &&
+            definingClass in appChain &&
                 implementation?.instructions?.any { ins ->
                     ins.opcode == Opcode.INVOKE_STATIC &&
                         (ins as? ReferenceInstruction)?.reference?.toString()
@@ -148,7 +162,7 @@ val disableMobPushPatch = bytecodePatch(
         //    Landroid/content/Context, returns V, lives outside the app class,
         //    and contains a submitPolicyGrantResult invoke.
         firstMethod {
-            definingClass != "Lcom/xiaoji/egggame/AndroidApp;" &&
+            definingClass !in appChain &&
                 returnType == "V" &&
                 parameters.size == 1 &&
                 parameters[0].toString() == "Landroid/content/Context;" &&

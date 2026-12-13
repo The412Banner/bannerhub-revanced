@@ -4,7 +4,6 @@ import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.gamehub.GAMEHUB_PACKAGE
-import app.revanced.patches.gamehub.GAMEHUB_VERSION
 
 // =============================================================================
 // pcengine signature bypass — GATE 1 of 2 (the "combo" plugin framework).
@@ -42,6 +41,15 @@ import app.revanced.patches.gamehub.GAMEHUB_VERSION
 // reference `ValidationStrategy;->Insecure`.
 // =============================================================================
 
+// 7.0.0: NO TARGET — PINNED TO 6.3.1 (skipped with a WARNING on 7.0, like the
+// 6.0.4-only patches). GameHub 7.0 dropped the whole `com.combo.core` framework
+// (0 hits for PluginFrameworkContext / getValidationStrategy / ValidationStrategy
+// in the 7.0.0 dex). Its plugin manager now admits a candidate APK by package id,
+// versionCode/versionName, ABI + native-library set, schema and "has a readable
+// signer" only (7.0.0 jadx gtj.java:376-401, "Candidate APK has no readable valid
+// signer"; Game Library p3f.java:206-241 the same plus bridge/schema meta-data) —
+// there is NO host-vs-plugin certificate comparison left to bypass, so a re-signed
+// BannerHub host accepts XiaoJi's (or our) signed plugin as-is. Not device-tested.
 private const val CONTEXT_CLASS = "Lcom/combo/core/model/PluginFrameworkContext;"
 private const val STRATEGY_CLASS = "Lcom/combo/core/runtime/ValidationStrategy;"
 
@@ -54,7 +62,7 @@ val pcEngineValidationStrategyPatch = bytecodePatch(
         "plugin and PC emulation never loads on GameHub 6.1.0+. Pairs with the pcengine manager " +
         "signature-check bypass (both gates are required).",
 ) {
-    compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
+    compatibleWith(GAMEHUB_PACKAGE("6.3.1"))
 
     apply {
         firstMethod {

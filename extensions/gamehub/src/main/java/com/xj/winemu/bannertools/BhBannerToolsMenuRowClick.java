@@ -529,6 +529,11 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
 
     /** DrawableResource held by a native row (the menu's own, known-renderable icon). */
     private static Object iconFrom(java.util.List<?> list, Class<?> drawableCls) {
+        // 7.0.0: build our own gear icon (core_icon_settings_hex.xml, a vector in
+        // the host's compose resources) instead of borrowing the first native
+        // row's icon - on the library popups that row is "Remove" (an X).
+        Object gear = gearIcon(drawableCls);
+        if (gear != null) return gear;
         for (Object o : list) {
             if (o == null) continue;
             try {
@@ -542,6 +547,28 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             break; // only the first native row: same icon the 6.x code pinned
         }
         return loadStaticIcon();
+    }
+
+    /**
+     * DrawableResource("drawable:core_icon_settings_hex", {ResourceItem({},
+     * "composeResources/com.xiaoji.egggame.core/drawable/core_icon_settings_hex.xml", -1, -1)}),
+     * the same shape the host's own lazy icon holders build. Null on failure.
+     */
+    private static Object gearIcon(Class<?> drawableCls) {
+        try {
+            Class<?> itemCls = Class.forName("org.jetbrains.compose.resources.ResourceItem");
+            Object item = itemCls
+                .getConstructor(java.util.Set.class, String.class, long.class, long.class)
+                .newInstance(java.util.Collections.emptySet(),
+                    "composeResources/com.xiaoji.egggame.core/drawable/core_icon_settings_hex.xml",
+                    -1L, -1L);
+            return drawableCls
+                .getConstructor(String.class, java.util.Set.class)
+                .newInstance("drawable:core_icon_settings_hex", java.util.Collections.singleton(item));
+        } catch (Throwable t) {
+            Log.w(TAG, "gearIcon failed", t);
+            return null;
+        }
     }
 
     /**

@@ -15,9 +15,26 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
-private val debuggableManifestPatch = resourcePatch {
+// 7.0.0: OPT-IN, OFF BY DEFAULT, and no longer a dependency of "Debug logging".
+// The 7.0 PC Engine plugin (200, schema 50) chooses GameHub's TEST backend when
+// the host is debuggable: xjp/ybd.java:17 reads
+// `(application.getApplicationInfo().flags & FLAG_DEBUGGABLE) != 0` and
+// xjp/ae.java maps that to `dt9.Test`. Every game launch then fails with a 401
+// from the test server. The logcat/file probes below do not need the flag
+// (DebugTrace uses Log.i and an external-files log), so the manifest edit is
+// split out as its own patch for anyone who explicitly wants a debuggable build
+// (e.g. run-as access) and accepts that launches break.
+@Suppress("unused")
+val debuggableManifestPatch = resourcePatch(
+    name = "Debuggable APK",
+    description = "Sets android:debuggable=true. On GameHub 7.0 this makes the PC Engine " +
+        "plugin use GameHub's test server, so game launches fail (401). Off by default.",
+    use = false,
+) {
+    compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
     apply {
         document("AndroidManifest.xml").use { dom ->
             val app = dom.getNode("application") as Element
@@ -109,18 +126,27 @@ private const val DEBUG_TRACE = "Lapp/revanced/extension/gamehub/debug/DebugTrac
 // dispatch lambda handed to useWriterConnection. Without the stable DAO names
 // there is nothing to place the two insert markers against, so probe 4 is gone
 // the same way probe 3 went on 6.0.7. Probes 1 + 2 still cover the import path.
-private const val Y2D_INTERFACE = "Ljqk;"    // 6.0.9: Llsc;  6.0.8: Lw9c;  6.0.7: Lt9c;
-private const val Y2D_ERR_METHOD = "k"       // 6.0.9: e  6.0.8: a  6.0.4: e
-private const val Y2D_IMPL = "Lpec;"         // 6.0.9: Lrh6;  6.0.8: Ly86;  6.0.7: Lz86;
-private const val Y2D_IMPL_METHOD = "k"      // 6.0.9: e  6.0.8: a  6.0.4: e
-private const val SAVE_REPO = "Lq7e;"        // 6.0.9: Lqv7;  6.0.8: Ldm7;  6.0.7: Lam7;
-private const val SAVE_METHOD = "C"          // 6.0.9: x  6.0.7: v
+// 7.0.0 (vc144) re-derive — every probe target is now located STRUCTURALLY, so the
+// letter constants are gone (6.3.1 values kept here for the record):
+//   SAVE_REPO      Lq7e; → Luef;  = GAME_LIB_REPO (only ctor (GameLibraryDatabase,
+//                  AUTH_INTERFACE, …)), shared with BypassLoginPatch.
+//   SAVE_METHOD    C     → J      J(Lxze;Loel;ZZLContinuationImpl;) — GameInfo
+//                  (Lxze;, toString "GameInfo(id=") + LaunchMethod (Loel;, toString
+//                  "LaunchMethod(id=") gained two booleans. Located as the repo
+//                  method whose first two params are those two model classes.
+//   Y2D_INTERFACE  Ljqk; → Lx2n;  still the only interface declaring both
+//                  j/k(Throwable,Function0)V; read off the save method's catch
+//                  invoke (`invoke-interface {v1, v0, v3}, Lx2n;->k`, Throwable v0).
+//   Y2D_IMPL       Lpec; → Le3d;  the implementer whose k() re-invokes Lx2n;->k on
+//                  its wrapped field `a` (the other implementer, z3l, builds an Ly3l;
+//                  and calls Lerk;->l — the decoy).
 
 @Suppress("unused")
 val debugLogPatch = bytecodePatch(
     name = "Debug logging",
-    description = "Marks the APK debuggable and routes diagnostic probes through " +
-        "DebugTrace. Writes to logcat with tag GH600-DEBUG at Log.i level (the device " +
+    description = "Routes diagnostic probes along the game-import path through " +
+        "DebugTrace (no longer marks the APK debuggable — see the separate opt-in " +
+        "\"Debuggable APK\" patch). Writes to logcat with tag GH600-DEBUG at Log.i level (the device " +
         "filter strips app-tagged Log.e but lets Log.i through) and also appends to a " +
         "file on external storage at " +
         "/storage/emulated/0/Android/data/com.xiaoji.egggame/files/gh600-debug.log " +
@@ -128,13 +154,52 @@ val debugLogPatch = bytecodePatch(
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
 
-    dependsOn(debuggableManifestPatch)
     // Every probe calls into DebugTrace, which lives in the shared extension. Like
     // Bypass login / Explore hijack, this patch used to ride on some OTHER patch
     // pulling the extension in; declare it so it cannot silently become a no-op.
     dependsOn(sharedGamehubExtensionPatch)
 
     apply {
+        // 7.0.0: everything below is located structurally (see the 7.0.0 map above).
+        // The save method is the one whose first two params are the GameInfo and
+        // LaunchMethod models (found by their data-class toString prefixes) and
+        // which writes through RoomDatabaseKt.useWriterConnection.
+        val gameInfoClass = firstMethod {
+            name == "toString" && implementation?.instructions?.any {
+                (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                    it.getReference<StringReference>()?.string == "GameInfo(id="
+            } == true
+        }.definingClass
+        val launchMethodClass = firstMethod {
+            name == "toString" && implementation?.instructions?.any {
+                (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                    it.getReference<StringReference>()?.string == "LaunchMethod(id="
+            } == true
+        }.definingClass
+        val saveMethod = firstMethod {
+            parameterTypes.size >= 3 &&
+                parameterTypes[0].toString() == gameInfoClass &&
+                parameterTypes[1].toString() == launchMethodClass &&
+                implementation?.instructions?.any {
+                    it.opcode == Opcode.INVOKE_STATIC &&
+                        it.getReference<MethodReference>()?.name == "useWriterConnection"
+                } == true
+        }
+        // The catch handler's reporter call: the first interface invoke in the save
+        // method with the (Throwable, Function0)V shape.
+        val reporterRef = saveMethod.implementation!!.instructions.firstNotNullOf { insn ->
+            if (insn.opcode != Opcode.INVOKE_INTERFACE && insn.opcode != Opcode.INVOKE_INTERFACE_RANGE) {
+                null
+            } else {
+                insn.getReference<MethodReference>()?.takeIf { ref ->
+                    ref.parameterTypes.map { it.toString() } ==
+                        listOf("Ljava/lang/Throwable;", "Lkotlin/jvm/functions/Function0;")
+                }
+            }
+        }
+        val reporterIface = reporterRef.definingClass
+        val reporterMethod = reporterRef.name
+
         // PROBE 1 — the in-app error reporter impl (Lz86;->a). Every release
         // catch handler funnels caught Throwables to the Lt9c; reporter, and
         // disabling Firebase Crashlytics turned its sink into a no-op. Trace
@@ -142,8 +207,22 @@ val debugLogPatch = bytecodePatch(
         // surface. The Throwable is p1. 6.0.4: Lj86;->e → 6.0.7: Lz86;->a.
         // 6.3.1: Lpec;->k (`.locals 3`; v0 is free at entry — the body's first
         // write to it is the `iget a:Ljqk;` that follows).
+        // 7.0.0: Le3d;->k (`.locals 3`, same shape: first write to v0 is
+        // `iget-object v0, p0, Le3d;->a:Lx2n;`). Located as the non-interface
+        // method with the reporter's name + signature whose body re-invokes the
+        // reporter interface (the delegator, not the z3l decoy).
         firstMethod {
-            definingClass == Y2D_IMPL && name == Y2D_IMPL_METHOD
+            definingClass != reporterIface &&
+                name == reporterMethod &&
+                returnType == "V" &&
+                parameterTypes.map { it.toString() } ==
+                listOf("Ljava/lang/Throwable;", "Lkotlin/jvm/functions/Function0;") &&
+                implementation?.instructions?.any {
+                    it.opcode == Opcode.INVOKE_INTERFACE &&
+                        it.getReference<MethodReference>()?.let { r ->
+                            r.definingClass == reporterIface && r.name == reporterMethod
+                        } == true
+                } == true
         }.apply {
             addInstructions(
                 0,
@@ -162,14 +241,13 @@ val debugLogPatch = bytecodePatch(
         //      even if it is not Lz86;. At that call site the Throwable is p3.
         // 6.0.4: SAVE_REPO Lvu7;, Y2D_INTERFACE Lxgd;->e →
         // 6.0.7: SAVE_REPO Lam7;, Y2D_INTERFACE Lt9c;->a.
-        firstMethod {
-            definingClass == SAVE_REPO && name == SAVE_METHOD
-        }.apply {
+        // 7.0.0: Luef;->J(Lxze;Loel;ZZ…), reporter Lx2n;->k at uef.smali J+614.
+        saveMethod.apply {
             // Insert probe 2 first so its index doesn't shift when probe 1 inserts at 0.
             val y2dCallIdx = indexOfFirstInstructionOrThrow {
                 (opcode == Opcode.INVOKE_INTERFACE || opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
                     getReference<MethodReference>()?.let {
-                        it.definingClass == Y2D_INTERFACE && it.name == Y2D_ERR_METHOD
+                        it.definingClass == reporterIface && it.name == reporterMethod
                     } == true
             }
             // 6.3.1: the Throwable is whatever register the reporter call passes
@@ -190,7 +268,7 @@ val debugLogPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    const-string v0, "q7e.C ENTRY"
+                    const-string v0, "repo.save ENTRY"
                     invoke-static {v0}, $DEBUG_TRACE->write(Ljava/lang/String;)V
                 """,
             )

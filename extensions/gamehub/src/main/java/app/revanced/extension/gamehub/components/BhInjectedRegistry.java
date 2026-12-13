@@ -25,7 +25,9 @@ import java.util.Map;
  *
  * <h3>Plugin record (prefs {@value #PLUGIN_PREFS}, key = component name)</h3>
  * The value is the JSON the plugin's Gson model decodes — the same
- * {@code ComponentRepo{EnvLayerEntity}} shape the unified registry
+ * {@code ComponentRepo{EnvLayerEntity}} shape (GameHub 7.0 / plugin 201-50:
+ * {@code xjp/jhc} wrapping {@code xjp/es2}, same Java field names, plus the new
+ * entry fields {@code dotnetRuntime} and {@code subType}) the unified registry
  * ({@value #UNIFIED_PREFS}, keys {@code COMPONENT:<name>}) uses. Keep EVERY
  * key, blank/null where noted; Gson tolerates extras but the plugin's null
  * checks do not tolerate absences:
@@ -182,7 +184,9 @@ public final class BhInjectedRegistry {
         int h = name.hashCode();
         if (h == Integer.MIN_VALUE) h = 7;
         int abs = Math.abs(h);
-        return -(abs == 0 ? 1 : abs);
+        // Never -1: the 7.0 plugin treats entry.id == -1 as its built-in FEX
+        // placeholder (xjp/es2.y()), so map the 0/±1 hashes to -2 instead.
+        return abs <= 1 ? -2 : -abs;
     }
 
     /**
@@ -218,6 +222,19 @@ public final class BhInjectedRegistry {
         entry.put("upgradeMsg", "");
         entry.put("version", version);
         entry.put("versionCode", 1);
+        // GameHub 7.0 (PC Engine 200/201, schema 50): the registry value is a
+        // Gson-serialized xjp/jhc {name, version, state, entry, category, isDep,
+        // isBase, depInfo} whose entry is xjp/es2 (EnvLayerEntity, obfuscated name,
+        // Java field names kept) — i.e. this exact shape. 7.0 added two entry
+        // fields: dotnetRuntime (nullable) and subType, which decides whether a
+        // translator row is FEX or cross86 (or hidden). Older plugins ignore both.
+        entry.put("dotnetRuntime", JSONObject.NULL);
+        if (type == BhComponentType.TYPE_TRANSLATOR) {
+            String sub = BhComponentType.translatorSubType(name);
+            entry.put("subType", sub == null ? JSONObject.NULL : sub);
+        } else {
+            entry.put("subType", JSONObject.NULL);
+        }
 
         JSONObject repo = new JSONObject();
         repo.put("category", "COMPONENT");
@@ -519,7 +536,8 @@ public final class BhInjectedRegistry {
                     am == null ? null : am.getRunningAppProcesses();
             if (procs != null) {
                 for (ActivityManager.RunningAppProcessInfo p : procs) {
-                    if (p.processName != null && p.processName.endsWith(":pcengine")) {
+                    if (p.processName != null
+                            && (p.processName.endsWith(":pcengine") || p.processName.endsWith(":pcengine_b"))) {
                         Log.i(TAG, "killing " + p.processName + " pid=" + p.pid);
                         android.os.Process.killProcess(p.pid);
                         killed++;

@@ -32,7 +32,7 @@ public final class BhComponentType {
 
     public static String label(int type) {
         switch (type) {
-            case TYPE_TRANSLATOR: return "Translator (Box64 / FEX)";
+            case TYPE_TRANSLATOR: return "Translator (FEX / cross86 / Box64)";
             case TYPE_DRIVER:     return "GPU driver";
             case TYPE_DXVK:       return "DXVK";
             case TYPE_VKD3D:      return "VKD3D";
@@ -67,7 +67,7 @@ public final class BhComponentType {
         String n = name.toLowerCase(Locale.ROOT);
         // Order matters: "vkd3d" before the generic driver words, "dxvk" last
         // among the DX ones so "dxvk-vkd3d-bundle" reads as VKD3D like 3.8.1 did.
-        if (n.contains("box64") || n.contains("fex")) return TYPE_TRANSLATOR;
+        if (n.contains("box64") || n.contains("fex") || n.contains("cross86")) return TYPE_TRANSLATOR;
         if (n.contains("vkd3d")) return TYPE_VKD3D;
         if (n.contains("turnip") || n.contains("adreno") || n.contains("driver")
                 || n.contains("qualcomm") || n.contains("mesa") || n.contains("freedreno")) {
@@ -95,6 +95,8 @@ public final class BhComponentType {
                     || base.equals("libfex.so") || base.startsWith("fexcore")) fexDll = true;
             if (base.equals("box64") || base.equals("wowbox64.dll") || base.equals("libwowbox64.dll")
                     || base.startsWith("box64")) box64 = true;
+            // GameHub 7.0's second translator (Rust x86→ARM64, FEX slot).
+            if (base.contains("cross86")) fexDll = true;
             if (base.equals("d3d12.dll") || base.equals("d3d12core.dll")) d3d12 = true;
             if (base.equals("d3d11.dll") || base.equals("dxgi.dll") || base.equals("d3d9.dll")) d3d11 = true;
             if (base.equals("profile.json")) profile = true;
@@ -207,9 +209,26 @@ public final class BhComponentType {
             case "vkd3d":   return TYPE_VKD3D;
             case "fexcore":
             case "fex":
+            case "cross86":
             case "box64":   return TYPE_TRANSLATOR;
             default:        return 0;
         }
+    }
+
+    /**
+     * GameHub 7.0 translator family for a {@link #TYPE_TRANSLATOR} row, as the
+     * 7.0 PC Engine plugin keys it: {@code entry.subType} "Fex" or "cross86"
+     * (plugin enum {@code xjp/dpa}: FEX→"Fex", CROSS86→"cross86"; with a blank
+     * subType it falls back to "name starts with Fex"). Translator rows that
+     * resolve to neither are HIDDEN by the 7.0 plugin, which no longer ships
+     * Box64 — so Box64 builds get null (honestly hidden) instead of being
+     * mislabelled FEX, and any other translator defaults to "Fex".
+     */
+    public static String translatorSubType(String name) {
+        String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        if (n.contains("cross86")) return "cross86";
+        if (n.contains("box64")) return null;
+        return "Fex";
     }
 
     /** The raw {@code type} string of a profile.json, or null. */

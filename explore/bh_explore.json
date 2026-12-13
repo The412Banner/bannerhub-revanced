@@ -13,7 +13,7 @@
           "action": "article",
           "icon": "bh_explore_logo",
           "arg": "https://github.com/The412Banner/bannerhub-revanced",
-          "body": "WHAT'S NEW IN v1.0.2-631\n• 1.0.2: install conflict when upgrading from 609 (or next to stock GameHub)\n• 1.0.1: Component Manager removal fixes\n• Rebased onto GameHub 6.3.1 (versionCode 141)\n• BannerHub-served PC Engine plugin\n• Full GOG store with the Rust download engine\n• Component Manager — inject your own components\n• Steam · Friends overlay rebuilt for the plugin era\n• Login bypass that survives the plugin\n\nEVERYTHING WE'VE ADDED\n• No-login launch — straight to your library, no account needed\n• PC-accurate controller vibration & rumble, with per-game settings\n• Full GOG store — browse, search, library & Rust-engine downloads\n• In-game Steam friends, chat & voice-call overlay (no root)\n• BannerHub Explore homepage + in-app update check\n• In-game performance overlay (root)\n• Strict per-game settings store\n• PC Game Settings & Game ID menu rows\n• BannerHub component catalog — drivers, DXVK, VKD3D, translators\n• Component Manager — inject your own .wcp / driver .zip or pull from online repos\n• BannerHub-served PC Engine plugin (6.1+ runtime) with catalog + firmware via the Worker\n• Custom BannerHub branding & app icon\n• Muted UI click sounds\n\nTap below to view the project on GitHub."
+          "body": "WHAT'S NEW IN v1.0.0-700\n• Rebased onto GameHub 7.0.0 (versionCode 144)\n• Everything goes through the BannerHub server\n• GameHub 7 component catalog\n• Steam, Epic and GOG built in\n• Component Manager for GameHub 7\n• Privacy for GameHub 7\n\nEVERYTHING WE'VE ADDED\n• No-login launch — straight to your library, no account needed\n• Everything through the BannerHub server — GameHub never sees your device\n• Privacy — analytics, ad personalisation, push and play-time reports switched off\n• Component Manager — add FEX / Cross86 / DXVK / VKD3D packages and GPU drivers\n• PC-accurate controller vibration & rumble, with per-game settings\n• Game ID for launching from Beacon / ES-DE / Daijishou\n• In-game performance overlay and root tools\n• Custom BannerHub branding & app icon\n• Muted UI click sounds\n\nTap below to view the project on GitHub."
         }
       ]
     },
@@ -22,14 +22,8 @@
       "type": "shortcuts",
       "cards": [
         {
-          "label": "GOG",
-          "subtitle": "Sign in & browse your library",
-          "action": "gog",
-          "icon": "bh_explore_gog"
-        },
-        {
           "label": "Banner Tools",
-          "subtitle": "Overlay, root & per-game tools",
+          "subtitle": "Vibration, Game ID, Overlay, Root, Components",
           "action": "bannertools",
           "icon": "bh_bt_overlay"
         }

@@ -150,8 +150,11 @@ public final class BhExploreManifest {
      * Fetched off the main thread by {@link #refreshFromNetwork(Context)} and
      * cached locally so it's instant + offline-safe afterwards.
      */
+    // 7.0.0 (BannerHub v7): own asset name, so the v6 line (bh_explore.json) and
+    // the v7 line never read each other's What's New / update banner from
+    // whichever release is "Latest". Missing asset -> cache / shipped asset.
     private static final String REMOTE_URL =
-        "https://github.com/The412Banner/bannerhub-revanced/releases/latest/download/bh_explore.json";
+        "https://github.com/The412Banner/bannerhub-revanced/releases/latest/download/bh_explore_700.json";
     private static final String CACHE_NAME = "bh_explore_cache.json";
 
     // ── Version / update detection ────────────────────────────────────────────

@@ -59,7 +59,7 @@ jobs:
           # Side bundles (NOT the base GameHub APK or revanced-cli.jar)
           find dl/shared -name '*.rvp' -exec cp {} staged/ \; || true
           find dl/shared -name '*.rve' -exec cp {} staged/ \; || true
-          [ -f dl/shared/bh_explore.json ] && cp dl/shared/bh_explore.json staged/ || true
+          [ -f dl/shared/bh_explore_700.json ] && cp dl/shared/bh_explore_700.json staged/ || true
           echo "---- staged ----"; ls -1 staged
           full=$(find staged -name '*.apk' ! -name '*-Lite.apk' | wc -l)
           lite=$(find staged -name '*-Lite.apk' | wc -l)
@@ -90,7 +90,7 @@ jobs:
           # 2) Lite APKs A->Z
           for f in $(find staged -name '*-Lite.apk' | sort); do upload "$f"; done
           # 3) live Explore manifest
-          [ -f staged/bh_explore.json ] && upload staged/bh_explore.json || true
+          [ -f staged/bh_explore_700.json ] && upload staged/bh_explore_700.json || true
           # 4) patch bundles last
           for f in $(find staged -name '*.rvp' | sort); do upload "$f"; done
           for f in $(find staged -name '*.rve' | sort); do upload "$f"; done

@@ -134,7 +134,9 @@ jobs:
           # Live Explore manifest — attached as the bh_explore.json release asset
           # so installed apps fetch the latest stable's What's New / features via
           # releases/latest/download/bh_explore.json (see BhExploreManifest).
-          cp explore/bh_explore.json shared/ 2>/dev/null || true
+          # v7 line: published as bh_explore_700.json (BhExploreManifest.REMOTE_URL)
+          # so it never replaces the v6 line's bh_explore.json.
+          cp explore/bh_explore.json shared/bh_explore_700.json 2>/dev/null || true
 
       - name: Upload shared artifacts
         uses: actions/upload-artifact@v6
@@ -449,4 +451,4 @@ jobs:
             apks/BannerHub-V7-*.apk
             shared/*.rvp
             shared/rve/*.rve
-            shared/bh_explore.json
+            shared/bh_explore_700.json

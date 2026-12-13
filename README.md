@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/bannerhub-v6-logo.png" alt="BannerHub v6" width="180"/>
+  <img src="assets/bannerhub-v6-logo.png" alt="BannerHub v7" width="180"/>
 </p>
 
-<h1 align="center">BannerHub v6 for ReVanced</h1>
+<h1 align="center">BannerHub v7 for ReVanced</h1>
 
 <p align="center">
-  Pre-built APKs and the patch bundle that produces them — built on top of <a href="https://gamehub.xiaoji.com/">XiaoJi GameHub</a> 6.0.9 (<code>com.xiaoji.egggame</code>).
+  Pre-built APKs and the patch bundle that produces them — built on top of <a href="https://gamehub.xiaoji.com/">XiaoJi GameHub</a> 7.0.0 (<code>com.xiaoji.egggame</code>, English build).
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/The412Banner/bannerhub-revanced/releases/tag/v1.0.0-609"><strong>📥 Latest stable: v1.0.0-609</strong></a>
+  <a href="https://github.com/The412Banner/bannerhub-revanced/releases"><strong>📥 Releases</strong></a>
   ·
   <a href="#patches-applied">Patches</a>
   ·
@@ -51,7 +51,7 @@
 ## Table of contents
 
 1. [AI Disclaimer](#ai-disclaimer)
-2. [What's new in v1.0.2-631](#whats-new-in-v100-609)
+2. [What's new in v1.0.0-700](#whats-new-in-v100-700)
 3. [What this is](#what-this-is)
 4. [Source](#source)
 5. [Variants](#variants)
@@ -73,49 +73,37 @@ This project has no source code — XiaoJi GameHub is closed-source and ships on
 
 Before any **stable release** is published, every change is **manually debugged and tested by me across multiple devices — both rooted and unrooted**. Debugging uses `logcat` output (captured with the [`getlog` Magisk helper](https://github.com/The412Banner/logcat-bridge) on rooted devices, plain `adb logcat` on unrooted) plus the in-app debug log files that the `Debug logging` patch produces. No release is cut until the change has been verified end-to-end on hardware.
 
-## What's new in v1.0.2-631
+## What's new in v1.0.0-700
 
-The headline of this release: **BannerHub v6 is now built on XiaoJi GameHub 6.3.1** (versionCode 141), up from the 6.0.9 base (versionCode 121) of the previous stable. That is a big jump upstream: since 6.1.0 the whole Wine runtime, launch screen and component system live in a separately-downloaded **PC Engine plugin**, and 6.3.x added XiaoJi's community/social layer, a newer Steam stack and transactional cloud sync. Every BannerHub patch was **re-derived against 6.3.1 and confirmed on-device**, and the plugin side is now BannerHub's too. Same public keystore as every release since `v1.1.0-604`.
+BannerHub v7 is the BannerHub line for **XiaoJi GameHub 7.0.0** (English build, versionCode 144). GameHub 7 moved the PC Engine, Steam, Epic and GOG into downloadable plugins and talks to a new set of servers, so every patch was re-derived and the BannerHub server learned the GameHub 7 protocol. BannerHub v6 (GameHub 6.3.1) stays available and unchanged.
 
-### 🩹 1.0.2: install conflict when upgrading from 609 (or next to stock GameHub)
+### 🔁 Rebased onto GameHub 7.0.0 (versionCode 144)
 
-Fixes "App not installed as package conflicts with an existing package" when installing a 631 build over `v1.0.0-609`, or on any device that also has stock GameHub 6.1+ (or another GameHub 6.x mod signed with a different key). The 6.1+ base declares a new push permission, `com.xiaoji.egggame.push.permission.MESSAGE`, outside the name pattern our per-variant rename covered, so every 631 variant still declared it under XiaoJi's name — and Android refuses to install a package that redeclares a permission owned by a differently-signed app. Every `com.xiaoji.egggame.*` permission is now renamed per variant (declarations, requests, and the two receiver guards). Device-proven: 609 → 1.0.2 in place. Nothing else changed since 1.0.1-631.
+All BannerHub patches were re-derived for 7.0 (R8 renamed most classes again); the per-game menus are now found by stable text anchors instead of obfuscated names. No login: the app opens straight to your library.
 
-### 🩹 1.0.1: Component Manager removal fixes
+### 🌐 Everything goes through the BannerHub server
 
-Two bugs found right after 1.0.0-631 shipped, both in the remove → re-inject path. **Removing a component no longer breaks the games that used it**: the PC Engine wires a selected translator / DXVK into each game prefix as symlinks and never re-points an existing one, so after a Remove those links dangled and the game died on launch ("could not load `libarm64ec_import.dll`", Wine exit 53). Remove — and opening Component Manager — now clears dead links; the engine plants fresh ones on the next launch. And **re-injecting a component you removed no longer claims it "already exists"**: the name check read a stale in-process copy of the plugin registry; it now reads the registry file fresh, tells catalog rows from injected ones, and silently heals an orphaned row instead of prompting. Device-proven: inject → use → remove → re-inject (no prompt) → launch.
+The catalog, the PC Engine plugin (BannerHub build 202), the Game Library plugin and GameHub 7's new gateway calls (community, config, icons, game-compatibility data) all go to the BannerHub server. Gateway calls are signed there with one generic identity, so GameHub's servers never see your IP address or device details; presence, play-time and feature-flag calls are blocked.
 
-### 🔁 Rebased onto GameHub 6.3.1 (versionCode 141)
+### 🧩 GameHub 7 component catalog
 
-The 6.1.0 and 6.1.1 lines were onboarded but never shipped as stables; 6.3.1 is where everything landed. The usual R8 reshuffle broke most anchors and all of them were re-derived structurally (the per-game menu keystone first, then the Banner Tools row, Show PC Game Settings, Bypass login, Debug logging, the Explore tab hijack, the catalog + `/v6` redirects, the perf overlay, the vibration resolver and the privacy strips). Two obsolete PC-engine signature patches were retired because the plugin is no longer signature-checked that way.
+The newest components from GameHub 7's own catalog: FEX builds, GameHub's Cross86 translator, rutabaga Turnip drivers (the new default on Snapdragon), DXVK and VKD3D versions, a newer Steam client, firmware 1.6.7 and the Proton 11 1.2.8 package — all hosted by BannerHub.
 
-### 🔌 BannerHub-served PC Engine plugin
+### 🎮 Steam, Epic and GOG built in
 
-On 6.1+ the host app downloads a **PC Engine plugin** (schema 7 on 6.3.1) and refuses anything that isn't on its own manifest. BannerHub v6 now serves **its own re-signed, patched build of the 6.3.1 plugin** from the BannerHub API. The plugin patches: the component catalog and firmware come from the BannerHub Worker (`/v6p`), firmware downloads are forced to HTTP/1.1 (the upstream downloader corrupted imagefs over multiplexed HTTP/2), the BannerHub launch badge is back in the bottom-right corner, and two loader hooks make host-injected components (below) visible in every picker. Plugin updates arrive automatically on app start; the firmware stays pinned at 1.4.2 and **no previously released BannerHub or v6 build is affected** by any of this.
+GameHub 7's Game Library plugin brings Steam, Epic and GOG (link your account, library, downloads). BannerHub's own GOG store is retired in v7 because GameHub now ships one.
 
-### 🛒 Full GOG store with the Rust download engine
+### 🛠️ Component Manager for GameHub 7
 
-GOG login is fixed (the post-login white screen is gone: popup identity-provider window, Chrome user agent on that leg only) and the GOG screen is now a **full store**, ported from Bannerlator: Store / Library / Downloads / Profile tabs, catalog browse + search, a Steam-style detail page with media, generation badges resolved from GOG's content system, and downloads driven by Bannerlator's **Rust engine** (`libblsteam.so`) with staged, verified chunked transfers — measured at 57 MB/s on device. Games land in your library and launch like any other PC game.
+Inject your own FEX / Cross86 / Box64 translators, DXVK, VKD3D and GPU-driver ZIPs (tar + zstd or xz). Injected translators register in GameHub 7's new runtime store, so they are selectable and used at launch — GameHub 7 itself can only import DXVK, VKD3D and drivers.
 
-### 🧩 Component Manager — inject your own components
+### 🔒 Privacy for GameHub 7
 
-New **Components** tile in Banner Tools, at parity with BannerHub 3.8.1's injector: inject any `.wcp` (DXVK, VKD3D, FEX/Box64 translators, libs; tar + zstd / xz) or a GPU-driver `.zip` from your storage, or pull them from the same six online repos plus the Turnip Nightlies straight from a **Download** screen. Injected components are registered with the PC Engine plugin, show up in the right picker (GPU driver, DXVK, VKD3D, CPU translator) alongside the catalog, and are removable in one tap. Device-proven end-to-end: a game launched on an injected Turnip driver, an injected DXVK and an injected FEX nightly at the same time, and removal leaves no ghost entries.
+The privacy stack covers GameHub 7's new reporting: Firebase / analytics off, ad personalisation off, push off, no per-session performance or play-time reports from the PC Engine plugin, Steam "accelerator" rules off.
 
-### 💬 Steam · Friends overlay rebuilt for the plugin era
+### Carryover: what still works, what changed
 
-Because the game now runs inside the plugin process, the in-game **Steam · Friends** overlay got a new transport: a relay service in the main app process that attaches in about 130 ms, with an IPC fallback for invites, and it never blocks the UI thread again (the earlier "not responding" is gone). Signing in to Steam, the Friends list and playing online are confirmed on 6.3.1; **sending and receiving chat messages and voice calls have not been re-verified on this base yet**.
-
-### 🔐 Login bypass that survives the plugin
-
-The plugin reads the signed-in user from the app's Room database rather than from memory, so Bypass login now **seeds a synthetic account** through Room's own bundled SQLite driver (never the platform one, which corrupted the database in early test builds). Clean install → first launch → game running with no account is confirmed. The heartbeat/token calls that used to log the fake account out are answered by the Worker instead.
-
-### Carryover: what still works, what is paused
-
-Explore tab, Banner Tools (now **Vibration · Game ID · Audio · GOG · Overlay · Root · Components**), the in-game performance HUD and the root performance pill, PC-accurate vibration, the privacy-hardening stack, the 9 side-by-side variants and the public keystore all carry over. **Paused on 6.3.1** because their host anchors no longer exist: the **offline component picker** (the plugin owns the pickers now) and the **recording-compatible audio** toggle (the Audio tile is present but that switch does nothing on this base). The heartbeat-disable patch is moot since the Worker handles heartbeat. Still no separate Lite build.
-
-> ⚠️ **Upgrading from `v1.0.0-609`:** same signing key, so Android will accept an in-place update, but the 6.0.9 → 6.3.1 database migration is XiaoJi's and **we have not tested it**. A clean install is recommended; you will need to sign in to Steam and GOG again.
-
-> 📜 Past-release notes for the `-609`, `-608`, `-607` and `-604` lines are preserved on their respective [release pages](https://github.com/The412Banner/bannerhub-revanced/releases). The README keeps only the current release in this section.
+Explore tab, Banner Tools (now **Vibration · Game ID · Overlay · Root · Components**), the in-game performance HUD, PC-accurate vibration, Game ID for Beacon / ES-DE, and the 9 side-by-side variants carry over. Removed in v7: BannerHub's GOG store (built into GameHub 7) and the recording-compatible audio switch (no GameHub 7 equivalent).
 
 ---
 

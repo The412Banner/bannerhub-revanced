@@ -22,6 +22,10 @@ import app.revanced.patches.gamehub.misc.extension.sharedGamehubExtensionPatch
 //       (default on) pulls routing rules + a TLS proxy from xiaoji.com. Switched
 //       off, NOT redirected: a loopback endpoint makes the plugin fall back to
 //       XiaoJi's own.
+//   +   server_environment=online in prefs xj_server_environment (main process,
+//       only when unset) — host Lav0; and the PC Engine plugin (xjp/ae) honour a
+//       saved env before their debug fallback, so neither can land on XiaoJi's
+//       TEST servers (dev2-gamehub-api, 401).
 // Pref keys + defaults: Lenu;->b()Z / Ljnu;-><init> / Lysi;-><init> (product
 // experience), Lzna;->a() (device id), Lysi;-><init> ysi.smali:246-254
 // (acceleration) on 7.0.0. Not device-tested.
@@ -35,7 +39,8 @@ val privacyDefaultsPatch = bytecodePatch(
     name = "Privacy defaults",
     description = "On first start, turns GameHub's 'product experience improvement' data " +
         "sharing off, uses a random device ID instead of the Android ID, and switches the Steam " +
-        "network acceleration (XiaoJi routing rules) off. Values are only written when unset, " +
+        "network acceleration (XiaoJi routing rules) off, and pins the server environment to " +
+        "Online. Values are only written when unset, " +
         "so changing them later in GameHub's settings sticks.",
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))

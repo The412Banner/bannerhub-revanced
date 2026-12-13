@@ -31,6 +31,9 @@ import java.security.SecureRandom;
  *     XiaoJi's.</li>
  * </ul>
  *
+ * Plus, in prefs {@code xj_server_environment}: {@code server_environment} =
+ * "online" (guards host and PC Engine plugin against the TEST-server fallback).
+ *
  * Each value is written ONLY when absent, so a user who turns a switch back on in
  * GameHub's settings keeps that choice, and an existing device id is kept. Runs in
  * the main process only: SharedPreferences are not multi-process safe, and the
@@ -42,6 +45,9 @@ public final class BhPrivacyDefaults {
     static final String KEY_PRODUCT_EXPERIENCE = "privacy_product_experience_improvement";
     static final String KEY_DEVICE_ID = "persistent_device_id";
     static final String KEY_STEAM_ACCELERATION = "debug_steam_network_acceleration_enabled";
+    static final String ENV_PREFS = "xj_server_environment";
+    static final String KEY_SERVER_ENV = "server_environment";
+    static final String ENV_ONLINE = "online";
 
     private BhPrivacyDefaults() {}
 
@@ -65,6 +71,21 @@ public final class BhPrivacyDefaults {
                 ed.putBoolean(KEY_STEAM_ACCELERATION, false);
             }
             if (ed != null && ed.commit()) Log.i(TAG, "privacy defaults seeded");
+
+            // Server environment guard (GameHub 7.0): host Lav0; and the PC Engine
+            // plugin (xjp/ae) both use a saved `server_environment` from prefs
+            // `xj_server_environment` before any other rule; without one the plugin
+            // falls back to "debuggable ? Test : Online", and Test = XiaoJi's
+            // dev2-gamehub-api servers (401). Pin Online (env enum name "online",
+            // matched case-insensitively) — it is also the env whose hosts the
+            // "Redirect catalog API" patch points at the BannerHub Worker.
+            SharedPreferences envSp = app.getSharedPreferences(ENV_PREFS, Context.MODE_PRIVATE);
+            String env = envSp.getString(KEY_SERVER_ENV, null);
+            if (env == null || env.trim().isEmpty()) {
+                if (envSp.edit().putString(KEY_SERVER_ENV, ENV_ONLINE).commit()) {
+                    Log.i(TAG, "server_environment pinned to " + ENV_ONLINE);
+                }
+            }
         } catch (Throwable t) {
             Log.w(TAG, "privacy defaults failed", t);
         }

@@ -34,7 +34,8 @@ public final class FakeUserAccount {
     // 6.3.1: Lhfr; -> Ljqz; (toString "UserProfile(userId="; 32-param ctor whose
     //   FIRST param is userId; .D:Z = isGuest, which the auth interface's k()Z now
     //   reads directly — SyntheticModel zero-fills it to false = not a guest).
-    private static final String USER_ACCOUNT_CLASS = "jqz";
+    // 7.0.0: Ljqz; -> Lzh30; (toString "UserProfile(userId=", identical 32 fields, .D = isGuest).
+    private static final String USER_ACCOUNT_CLASS = "zh30";
 
     private static volatile Object cached;
 

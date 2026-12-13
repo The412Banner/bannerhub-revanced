@@ -34,7 +34,8 @@ public final class FakeAuthToken {
     //   History: 6.0.9 qbm, 6.0.8 t2l, 6.0.7 n2l, earlier wpm.
     // 6.3.1: Lpfr; -> Lxuz; (toString "UserToken(userId=", same 10-field ctor
     //   (S,S,S,S,Long,Long,J,Z,J,J); .a = userId is still the first String param).
-    private static final String AUTH_TOKEN_CLASS = "xuz";
+    // 7.0.0: Lxuz; -> Lxm30; (toString "UserToken(userId=", identical 10-field ctor).
+    private static final String AUTH_TOKEN_CLASS = "xm30";
 
     private static volatile Object cached;
 

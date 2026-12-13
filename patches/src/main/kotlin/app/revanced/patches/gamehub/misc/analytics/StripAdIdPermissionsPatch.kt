@@ -25,6 +25,11 @@ private val adIdPermissions = setOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
+    // 7.0.0 (telemetry audit N12): MIUI's installed-apps list permission (no app
+    // code uses installed-package listing) and the Play install-referrer binding
+    // the ads SDK reads. Both are fingerprint surface only.
+    "com.android.permission.GET_INSTALLED_APPS",
+    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
 )
 
 @Suppress("unused")

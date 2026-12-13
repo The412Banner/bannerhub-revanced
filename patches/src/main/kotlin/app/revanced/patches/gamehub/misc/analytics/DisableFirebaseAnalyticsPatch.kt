@@ -18,6 +18,16 @@ private val flags = listOf(
     MetaData("google_analytics_adid_collection_enabled", "false"),
     // Disable Analytics SSAID (Settings.Secure.ANDROID_ID) collection too.
     MetaData("google_analytics_ssaid_collection_enabled", "false"),
+    // 7.0.0 (telemetry audit N11): keys the bundled 7.0 SDKs read (strings present
+    // in the dex) but the stock manifest does not set. Sessions = Firebase Sessions
+    // (app-start/session telemetry to firebaselogging); the four consent defaults
+    // keep analytics + ad storage/user-data/personalisation DENIED even if the app
+    // re-enables collection at runtime (Lt55;->H).
+    MetaData("firebase_sessions_enabled", "false"),
+    MetaData("google_analytics_default_allow_analytics_storage", "false"),
+    MetaData("google_analytics_default_allow_ad_storage", "false"),
+    MetaData("google_analytics_default_allow_ad_user_data", "false"),
+    MetaData("google_analytics_default_allow_ad_personalization_signals", "false"),
 )
 
 @Suppress("unused")
@@ -43,6 +53,8 @@ val disableFirebaseAnalyticsPatch = resourcePatch(
                 for (i in 0 until existing.length) {
                     val node = existing.item(i) as Element
                     if (node.getAttribute("android:name") == name) {
+                        // Force our value if the base already declares the key.
+                        node.setAttribute("android:value", value)
                         alreadyPresent = true
                         break
                     }

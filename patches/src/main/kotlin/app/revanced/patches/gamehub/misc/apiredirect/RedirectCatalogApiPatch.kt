@@ -31,6 +31,20 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // oversea→v6 at :43; Beta follows at :75/:79 with the -beta hosts, which we
 // deliberately leave alone). 6-arg <init>(I,String,String,String,String,String).
 //
+// 7.0.0: verified still correct — Lfez; (smali_classes3/fez.smali) is again the
+// only class carrying both literals; Online cn→v5 at :39, oversea→v6 at :43, Beta
+// :75/:79, Test (dev2-gamehub-api-*) :111/:115. The enum ALSO drives 7.0's v3 route
+// map: the map class's b(host) resolves a host back to its enum value, and both its
+// v3 rewrite and the "Gin v3" signing key choice key off that value. With both
+// Online slots set to the Worker host, b(worker) resolves to Online, so v3 routes
+// to the Worker are rewritten and signed exactly like stock Online traffic (see
+// PrefixApiPathPatch for how the path tag stays out of the way). The PC Engine
+// plugin (200) has its OWN copy of the enum (plugin xjp/dt9.java) and its own
+// catalog calls (simulator/v3/getAllComponentList, …): this host-side patch does
+// not reach them — only a BannerHub-built plugin can redirect the plugin catalog.
+// The new 7.0 "Nanjing" gateway (api-{cn,international}-gamehub.xiaoji.com,
+// community/ + <svc>/mobile/ routes) is a separate resolver and is not touched.
+//
 // If this ever stops matching, upstream renamed or restructured the hosts
 // themselves — re-confirm with:
 //   grep -rl "landscape-api-cn.vgabc.com" smali*/
@@ -51,7 +65,8 @@ private const val WORKER_HOST = "bannerhub-api.the412banner.workers.dev"
 @Suppress("unused")
 val redirectCatalogApiPatch = bytecodePatch(
     name = "Redirect catalog API",
-    description = "Redirects GameHub 6.0's catalog API (simulator/v2/* — getAllComponentList, " +
+    description = "Redirects GameHub's landscape API (Online environment: base/card/game/simulator " +
+        "routes incl. 7.0's /<svc>/v3/* — getAllComponentList, " +
         "getContainerList, getContainerDetail, getDefaultComponent, getImagefsDetail, " +
         "executeScript) from landscape-api-{cn,oversea}.vgabc.com to the BannerHub Cloudflare " +
         "Worker, which serves the curated catalog from the412banner.github.io/bannerhub-api " +

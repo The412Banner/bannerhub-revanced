@@ -58,15 +58,40 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val HTTP_SCHEME_LITERAL = "http://"
 private const val HTTPS_SCHEME_LITERAL = "https://"
 
-// V6PathPrefix.prefix(String) returns "v6/" + path for relative paths and
+// ApiPathPrefix.prefix(String) (was V6PathPrefix) returns TAG + "/" + path for relative paths and
 // passes full-URL paths (http://, https://) through unchanged. Implementing
 // the conditional in Java keeps the smali edit tiny — single invoke-static.
-private const val PREFIX_HELPER = "Lapp/revanced/extension/gamehub/api/V6PathPrefix;"
+// 7.0.0: the chokepoint is Lh5l;->a(Ly1j;Ljava/lang/String;)V (h5l is the API
+// client; gva.smali is its only other caller). Same body shape, still the only
+// match of the structural anchor below.
+//
+// 🚨 7.0.0 NEW: the "v3 route map". 7.0 adds a static table (Lm1h; on 7.0.0 —
+// <clinit> registers ~110 (method, old path) → /<svc>/v3/<route> pairs, e.g.
+// /card/getIndexList → /card/v3/getIndexList, /simulator/getAllComponentList →
+// /simulator/v3/getAllComponentList). A Ktor request plugin (bx3/phi/tu20/jvz)
+// calls the map's `f(method, host, path)` and, on a hit, REPLACES the path and
+// signs it "Gin v3" with an MD5 over the params PLUS `__path`. Two consequences:
+//   • tagging the path first ("v6/card/getIndexList") makes every lookup miss,
+//     so the app silently falls back to the pre-v3 routes and their old JSON
+//     shapes — a 7.0 deserializer regression waiting to happen;
+//   • a tagged v3 path could not be forwarded anyway: the Worker would have to
+//     rewrite the signed `__path`.
+// So the lookup methods (`f` and the companion `a(host, path)Z` that tests
+// membership) are hooked to strip the tag before they look. A mapped route then
+// leaves the app as its real, signed /…/v3/… path (no tag); everything unmapped
+// keeps the tag + the legacy signature (query/body only, path not covered).
+//
+// The tag itself is ONE constant: ApiPathPrefix.TAG ("v7" on this line, "v6" on
+// 6.x) in the extension. Worker contract for 7.0 — see ApiPathPrefix's javadoc.
+private const val PREFIX_HELPER = "Lapp/revanced/extension/gamehub/api/ApiPathPrefix;"
+
+// A literal only the v3 route map's <clinit> carries (7.0.0: m1h.smali:1723).
+private const val V3_ROUTE_ANCHOR = "/simulator/v3/getAllComponentList"
 
 @Suppress("unused")
 val prefixApiPathPatch = bytecodePatch(
-    name = "Prefix API path with /v6",
-    description = "Prepends \"v6/\" to every relative API path emitted by the single static " +
+    name = "Prefix API path with /v7",
+    description = "Prepends \"v7/\" (ApiPathPrefix.TAG) to every relative API path emitted by the single static " +
         "(builder, path) helper through which GameHub funnels all simulator/v2/* and other " +
         "catalog requests. The BannerHub Worker strips the prefix and uses it to branch " +
         "6.0-only response variants (e.g. firmware 1.3.4 vs 1.3.3, base.fileType=0 vs " +
@@ -74,7 +99,8 @@ val prefixApiPathPatch = bytecodePatch(
         "tags the path. Located structurally as the only static (builder, String) -> void " +
         "method carrying both URL scheme literals, so there is no R8 letter to re-pin on a " +
         "base bump. Full URLs (http://, https://) are passed through untouched so direct " +
-        "downloads still work.",
+        "downloads still work. On 7.0 the v3 route map is fed the untagged path, so routes " +
+        "it maps reach the Worker as their real Gin-v3-signed /<svc>/v3/<route> path.",
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
     dependsOn(redirectCatalogApiPatch)
@@ -101,6 +127,47 @@ val prefixApiPathPatch = bytecodePatch(
             0,
             """
                 invoke-static {p1}, $PREFIX_HELPER->prefix(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p1
+            """.trimIndent(),
+        )
+
+        // 7.0.0: strip the tag at the head of the v3 route map's two lookups.
+        // f(Lr0j; method, String host, String path)String — static, path = p2.
+        // a(String host, String path)Z — static, path = p1.
+        // Both are `.locals 0` and only reassign the p-register we overwrite after
+        // their own null-checks, so rewriting the path at index 0 is safe.
+        val routeMapClass = firstMethod {
+            name == "<clinit>" &&
+                implementation?.instructions?.any { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? StringReference)
+                        ?.string == V3_ROUTE_ANCHOR
+                } == true
+        }.definingClass
+
+        firstMethod {
+            definingClass == routeMapClass &&
+                AccessFlags.STATIC.isSet(accessFlags) &&
+                returnType == "Ljava/lang/String;" &&
+                parameterTypes.size == 3 &&
+                parameterTypes[1].toString() == "Ljava/lang/String;" &&
+                parameterTypes[2].toString() == "Ljava/lang/String;"
+        }.addInstructions(
+            0,
+            """
+                invoke-static {p2}, $PREFIX_HELPER->unprefix(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p2
+            """.trimIndent(),
+        )
+
+        firstMethod {
+            definingClass == routeMapClass &&
+                AccessFlags.STATIC.isSet(accessFlags) &&
+                returnType == "Z" &&
+                parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;")
+        }.addInstructions(
+            0,
+            """
+                invoke-static {p1}, $PREFIX_HELPER->unprefix(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object p1
             """.trimIndent(),
         )

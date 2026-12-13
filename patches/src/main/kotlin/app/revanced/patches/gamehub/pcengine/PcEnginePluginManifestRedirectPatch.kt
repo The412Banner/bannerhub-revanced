@@ -87,17 +87,33 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // never appear on the wire and cannot be set from the server.
 // =============================================================================
 
+// 7.0.0 (vc144): the endpoint literal is NO LONGER UNIQUE — two methods load it:
+//   Le96;->c(Lrys;…)  generic "PluginDeliveryCatalog" (any plugin id; the PC Engine
+//                      update path, uit.l(id) builds the Lrys; request)
+//   Lgbf;->k(Lhss;…)  "GameLibraryRemoteDelivery" — the new Game Library plugin
+//                      (Steam/Epic/GOG), its own catalog with its own identity checks
+// Both build the URL as cv0.d(cv0.a, path) = "https://api-{cn,international}-
+// gamehub.xiaoji.com/<path>" (the 7.0 "Nanjing" gateway, signed over `__path`).
+// A bare firstMethod on the literal picks whichever class the patcher visits
+// first, so the anchor now ALSO requires the "PluginDeliveryCatalog" log tag that
+// only the generic fetcher carries. The Game Library delivery is deliberately left
+// on XiaoJi's server: BannerHub serves no Game Library build.
+// The URL is no longer a hard-coded "/v6/" string: it comes from
+// ApiPathPrefix.pluginManifestUrl() so the base-version tag lives in ONE constant
+// (ApiPathPrefix.TAG, "v7" on this line). Once redirected, the request reaches the
+// Worker with the LEGACY signature (the Worker host is not a Nanjing host), so the
+// Worker must answer it itself; it cannot forward it to xiaoji.com unsigned.
 private const val MANIFEST_PATH_ANCHOR = "game/mobile/v1/plugin/latest"
+private const val GENERIC_DELIVERY_TAG = "PluginDeliveryCatalog"
 
-private const val MANIFEST_URL =
-    "https://bannerhub-api.the412banner.workers.dev/v6/game/mobile/v1/plugin/latest"
+private const val PREFIX_HELPER = "Lapp/revanced/extension/gamehub/api/ApiPathPrefix;"
 
 @Suppress("unused")
 val pcEnginePluginManifestRedirectPatch = bytecodePatch(
     name = "Redirect PC engine plugin manifest",
-    description = "Points GameHub 6.1.0's PC-engine plugin manifest request " +
+    description = "Points GameHub's generic plugin-delivery manifest request (PC Engine) " +
         "(game/mobile/v1/plugin/latest) at the BannerHub Cloudflare Worker instead of XiaoJi's " +
-        "api-international-gamehub.xiaoji.com, so BannerHub builds install our own v6-signed " +
+        "api-international-gamehub.xiaoji.com, so BannerHub builds install our own signed " +
         "copy of the pcengine plugin rather than whichever build XiaoJi happens to be serving. " +
         "Injects a single absolute-URL const-string at the manifest fetcher's call site, " +
         "exploiting the API client's absolute-URL passthrough. Deliberately does NOT rewrite " +
@@ -108,9 +124,11 @@ val pcEnginePluginManifestRedirectPatch = bytecodePatch(
 
     apply {
         firstMethod {
-            implementation?.instructions?.any { instruction ->
-                (instruction as? ReferenceInstruction)?.reference
-                    ?.let { it is StringReference && it.string == MANIFEST_PATH_ANCHOR } == true
+            implementation?.instructions?.let { instructions ->
+                val literals = instructions.mapNotNull { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                }.toSet()
+                MANIFEST_PATH_ANCHOR in literals && GENERIC_DELIVERY_TAG in literals
             } == true
         }.apply {
             val pathIndex = indexOfFirstInstructionOrThrow {
@@ -125,7 +143,13 @@ val pcEnginePluginManifestRedirectPatch = bytecodePatch(
             }
             val urlRegister = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
 
-            addInstructions(moveResultIndex + 1, "const-string v$urlRegister, \"$MANIFEST_URL\"")
+            addInstructions(
+                moveResultIndex + 1,
+                """
+                    invoke-static {}, $PREFIX_HELPER->pluginManifestUrl()Ljava/lang/String;
+                    move-result-object v$urlRegister
+                """,
+            )
         }
     }
 }

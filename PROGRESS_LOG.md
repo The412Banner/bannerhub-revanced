@@ -1,5 +1,24 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — ✅ BannerHub v7 device test round on the Red Magic 12 Pro (pre6 → pre12, gamehub-700-build 96858b4 = pre13) — DEVICE-PROVEN (RM12), not released
+
+**Why:** user order 12-12: hand over ONE working v7 APK (privacy, our API, login patched).
+
+**Device-proven (RM12, A850, Android 17; Normal variant banner.hub):**
+- Login-free start to the Library; Explore feed via the Worker; import PC game (.exe) via in-app picker.
+- PC games run: AIO Graphics Test DX11 60 fps (System driver; FEX), clean exit via sidebar Exit Game, 0 wine processes after, 0 FATAL; repeat + cold-start launches OK (pre8+). The pre6 "every launch after the first fails" (host `caller.a.invoke` → `Capability plugin preparation failed`) no longer reproduces from pre8 on (cause not proven; pre6 DebugTrace spammed a stack per FakeAuthToken call = half of all log lines).
+- PC Engine plugin auto-updated 201 → 202 from the Worker (bootstrap check OK).
+- Privacy: app + game TCP = only the Worker (Cloudflare) + image CDN; no XiaoJi host. Prefs: `privacy_product_experience_improvement=false`, `debug_steam_network_acceleration_enabled=false`, Firebase `measurement_enabled=false`, `non_personalized_ads=true`, datatransport queue empty.
+- Steam OS: Game Library 101 (served by the Worker) installs + Steam Big Picture sign-in screen loads (not signed in).
+- Banner Tools: Library long-press menu ✓; game-detail More Menu ✓ from pre12 (gear icon, dialog with 7 tools, Game ID tool OK).
+- Component Manager: zstd .wcp read by the bundled decoder; injected cross86 + injected Banners-AIO driver selectable (pre11) and USED by the game (process maps `runtime-components/v3/Cross86-…/cross86-arm64ec.dll` + the injected `libvulkan_freedreno.so`), 60 fps.
+
+**Fixes this round:** debug probes BH-BRIDGE (94cf1a7, 6fa995e); quiet DebugTrace fallback; gear icon (6e15cb3); Gin gateway `cv0.b` → Worker `/v7g` (d92aed9, new patch "Route GameHub gateway through BannerHub API"); runtime-store registration + insets (eeaf04a, helper agent); More-Menu row after `build()` (cc1727f: the pre-build insert was jumped over via the branch label on the build instruction); no red badge dot (96858b4).
+
+**Worker (bannerhub-api feat/v7-plugin-200, deployed 12-13):** `/v7g` signed gateway proxy (secret GIN_SIGN_KEY, generic identity, blocks presence socket / task-center / feature flags / accelerator), plugin 202 catalog, Game Library 101 for `plugin_name=gamelibrary` (was answered with pcengine-100-1), loading-tips/layout 7.0 calls → 7.0 passthrough.
+
+**Known / user decisions:** Community tab needs a real 7.0 account (gateway answers 401 to the shared token) — inherent with login bypass. Qualcomm executeScript recommends turnip_v25.0.0_R1 → fails on Adreno 8xx (v6 too); changing the catalog default = user word. Floating "return to GameHub" button in Steam mode did not react to `input tap` (not checked by hand).
+
 ## 2026-12-13 — 📦 Component Manager (700): injected DXVK / VKD3D / FEX / cross86 registered in the 7.0 runtime store + screens fit the system bars (gamehub-700-build eeaf04a2) — CI-GREEN, NOT device-tested
 
 **Why:** on pre9 (RM12, PC Engine 202-50) an injected `Cross86-0.1.0-5d259ea1.wcp` extracted fine but showed GREY under Compatibility → Cross86 → Translator version; a tap logged `activation failed … state=null` / `Missing download URL for item -943248651`. Injected GPU drivers were fine.

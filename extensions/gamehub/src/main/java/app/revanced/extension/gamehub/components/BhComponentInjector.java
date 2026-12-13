@@ -203,7 +203,7 @@ public final class BhComponentInjector {
                 i.problems.add(s.container == BhArchiveReader.Container.UNKNOWN
                         ? "not a zstd / xz / gzip tar or a zip"
                         : (s.container == BhArchiveReader.Container.ZSTD
-                            ? "the host's zstd decoder could not be reached (repack as tar + xz)"
+                            ? "the zstd decoder could not be started (repack as tar + xz)"
                             : "could not read the archive"));
             } else {
                 i.route = Route.EXTRACT;

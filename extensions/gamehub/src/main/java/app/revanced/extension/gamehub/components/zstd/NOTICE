@@ -1,0 +1,19 @@
+Zstandard decoder vendored from airlift/aircompressor
+https://github.com/airlift/aircompressor  tag 0.27 (commit 3c4f0b4ac84295c8203fce02614469e6b803d7ee)
+Files: src/main/java/io/airlift/compress/zstd/* (decompression path only) and
+io/airlift/compress/MalformedInputException.java.
+
+Licensed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0); the full text is in LICENSE
+next to this file. aircompressor's zstd code is a Java port of Zstandard
+(https://github.com/facebook/zstd, Copyright (c) Meta Platforms, Inc. and
+affiliates, BSD licence).
+
+Modifications by BannerHub (2026-12-12):
+  * package io.airlift.compress[.zstd] -> app.revanced.extension.gamehub.components.zstd
+  * sun.misc.Unsafe memory access replaced by a bounds-checked byte[] accessor
+    (UnsafeUtil.java rewritten); ByteBuffer/direct-memory support dropped
+  * compression-only code removed (FiniteStateEntropy compress/normalize/
+    writeNormalizedCounts, Util cycleLog/put24BitLittleEndian/minTableLog);
+    FseCompressionTable.spreadSymbols copied into FseTableReader
+  * ZstdDecompressor (block API) not included; ZstdInputStream is the entry point

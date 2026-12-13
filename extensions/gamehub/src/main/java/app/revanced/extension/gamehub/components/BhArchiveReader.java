@@ -29,6 +29,7 @@ import java.util.zip.ZipFile;
  * {@link BhTzstReader.Sink}.
  *
  * <p>Decoders: zstd = the host's zstd-jni via {@link BhTzstReader#openZstd}
+ * (GameHub 7.0+: the vendored pure-Java decoder in {@code components/zstd})
  * (reflective, may be unavailable after a base bump); xz = the vendored
  * {@code components.xz} decoder (the host has none); gzip = the JDK. The tar
  * walk itself is {@link BhTzstReader#walkTar}; the zip walk is here over
@@ -167,7 +168,8 @@ final class BhArchiveReader {
 
     /**
      * Decompressing stream over a tar container, or null when the decoder
-     * for it is missing (only zstd can be — it is borrowed from the host).
+     * for it is missing (only zstd could be — borrowed from the host; since 7.0
+     * the bundled Java decoder covers hosts without zstd-jni).
      */
     static InputStream openTar(File archive, Container c) throws IOException {
         InputStream raw = new BufferedInputStream(new FileInputStream(archive), 1 << 16);

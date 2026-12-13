@@ -129,8 +129,10 @@ final class BhTzstReader {
         try {
             Class.forName(ZSTD_STREAM_CLS);
         } catch (Throwable t) {
-            Log.w(TAG, "host has no zstd decoder (GameHub 7.0+ removed zstd-jni): " + t);
-            return null;
+            // No host decoder: use the vendored pure-Java one (aircompressor 0.27,
+            // Apache-2.0, decompress path only — see components/zstd/NOTICE).
+            Log.i(TAG, "host has no zstd-jni (GameHub 7.0+); using the bundled Java zstd decoder");
+            return new app.revanced.extension.gamehub.components.zstd.ZstdInputStream(raw);
         }
         try {
             Class<?> boundedCls = Class.forName(BOUNDED_CLS);

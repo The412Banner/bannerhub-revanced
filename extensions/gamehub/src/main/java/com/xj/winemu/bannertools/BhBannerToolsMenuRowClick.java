@@ -399,7 +399,7 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             // org.jetbrains.compose.resources.DrawableResource, onClick is
             // kotlin.jvm.functions.Function1 — only the row class letter moves.
             // 7.0.0: Lcpm→Lx6p "MoreMenuItem(iconRes, title, onClick, isShow)" —
-            // the ctor gained a trailing boolean isShow (native rows pass true).
+            // the ctor gained a trailing boolean isShow = red badge dot (native rows pass false).
             Class<?> rowCls = rowClassOf(list, MORE_MENU_ROW_CLS);
             Class<?> drawableCls = Class.forName(DRAWABLE_RES_CLS);
             Class<?> fn1Cls = Class.forName(FUNCTION1_CLS);
@@ -411,10 +411,11 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             }
 
             Object click = newFunction1Proxy(fn1Cls);
-            Object row = newRow(rowCls, null, ROW_LABEL, icon, null, click, true);
+            // 7.0.0: the trailing boolean of MoreMenuItem is the red "new" dot
+            // (every native row passes false), not a visibility flag.
+            Object row = newRow(rowCls, null, ROW_LABEL, icon, null, click, false);
             if (row != null) list.add(row);
-            Log.i(TAG, "More-Menu row " + (row != null ? "added" : "NOT built") + " rows=" + list.size()
-                + " rowCls=" + rowCls.getName() + " first=" + (list.isEmpty() ? "-" : String.valueOf(list.get(0))));
+            else Log.w(TAG, "More-Menu row could not be built for " + rowCls.getName());
         } catch (Throwable t) {
             Log.w(TAG, "appendBannerToolsRowTo failed", t);
         }

@@ -1,5 +1,13 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — v7 beta pre-release v1.0.0-700-pre16 published (gamehub-700-build e6ef07ca; user go)
+
+**Run:** release.yml 49084503663 (version 1.0.0-700-pre16, stable + prerelease). Attempt 1 failed at Gradle plugin resolve (GitHub Packages did not serve app.revanced.patches 1.0.0-dev.11; same step green 20 min before) → re-run of failed jobs green: 9 variants + bh_explore_700.json + rvp files. Pre-release, Latest stays v6 1.0.2-631.
+
+**Checked:** Normal APK = same cert as v6/pre15, assets/bh_version.json 1.0.0-700-pre16 / 700010000, class count 58857 = pre15 (dex split differs, code commits identical since 3be3f7d).
+
+**Mistake:** tag v1.0.0-700-pre16 points at d4ec7161 (gamehub-631-build head = repo default branch), not the built e6ef07ca — the release step had no target_commitish. Fixed for future runs in ea30f31 (target_commitish = github.sha). Moving the pre16 tag = user word.
+
 ## 2026-12-13 — v7 cleanup round (gamehub-700-build 364cec7; pre14 + pre15 device-proven on RM12) — not released
 
 **User decisions 12-13:** remove features GameHub 7 now has; recommended driver = latest rutabaga; "7 replaces 6 with a warning that it's still beta and should be installed separately".

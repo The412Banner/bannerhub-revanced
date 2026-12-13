@@ -38,6 +38,16 @@ public final class BhPerfMenus {
 
     private BhPerfMenus() {}
 
+    private static boolean steamChatAvailable(Activity host) {
+        try {
+            host.getPackageManager().getServiceInfo(new android.content.ComponentName(
+                host, com.xj.winemu.steamchat.BhSteamRelayService.SERVICE_CLASS), 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // ── Overlay master toggle ────────────────────────────────────────────────
 
     public static void showOverlayToggleDialog(final Activity host) {
@@ -50,25 +60,30 @@ public final class BhPerfMenus {
             LinearLayout box = column(host);
 
             // ── Steam Chat overlay (no root needed) ──────────────────────────
-            box.addView(sectionHeader(host, "💬  Steam Chat overlay"));
-            box.addView(body(host,
-                "A draggable 💬 pill over your game — browse your Steam friends, "
-              + "see presence, and read/reply to chats inline. Requires being "
-              + "signed into Steam in GameHub. Takes effect next time you open a "
-              + "game."));
+            // Only on bases where the Steam chat patches are applied (they register
+            // BhSteamRelayService). GameHub 7.0 has no host Steam stack to bridge,
+            // so those patches are pinned to 6.3.1 and the section is hidden.
+            if (steamChatAvailable(host)) {
+                box.addView(sectionHeader(host, "💬  Steam Chat overlay"));
+                box.addView(body(host,
+                    "A draggable 💬 pill over your game — browse your Steam friends, "
+                  + "see presence, and read/reply to chats inline. Requires being "
+                  + "signed into Steam in GameHub. Takes effect next time you open a "
+                  + "game."));
 
-            final CheckBox chatCb = new CheckBox(host);
-            chatCb.setText("Show in-game Steam chat overlay");
-            chatCb.setTextColor(COL_TEXT);
-            chatCb.setChecked(chat.isEnabled(host));
-            chatCb.setLayoutParams(rowLp(host));
-            chatCb.setOnCheckedChangeListener((b, checked) -> {
-                chat.setEnabled(host, checked);
-                Toast.makeText(host,
-                    checked ? "Steam chat overlay ON" : "Steam chat overlay OFF",
-                    Toast.LENGTH_SHORT).show();
-            });
-            box.addView(chatCb);
+                final CheckBox chatCb = new CheckBox(host);
+                chatCb.setText("Show in-game Steam chat overlay");
+                chatCb.setTextColor(COL_TEXT);
+                chatCb.setChecked(chat.isEnabled(host));
+                chatCb.setLayoutParams(rowLp(host));
+                chatCb.setOnCheckedChangeListener((b, checked) -> {
+                    chat.setEnabled(host, checked);
+                    Toast.makeText(host,
+                        checked ? "Steam chat overlay ON" : "Steam chat overlay OFF",
+                        Toast.LENGTH_SHORT).show();
+                });
+                box.addView(chatCb);
+            }
 
             // ── Performance overlay (root-gated in place) ────────────────────
             box.addView(sectionHeader(host, "⚡  Performance overlay"));

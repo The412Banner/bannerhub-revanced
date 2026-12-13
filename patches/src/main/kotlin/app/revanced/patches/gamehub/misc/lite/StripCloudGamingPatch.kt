@@ -1,7 +1,6 @@
 package app.revanced.patches.gamehub.misc.lite
 
 import app.revanced.patcher.extensions.addInstruction
-import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
@@ -50,9 +49,9 @@ import app.revanced.patches.gamehub.GAMEHUB_VERSION
 private const val IJK_LOADER_CLASS =
     "Ltv/haima/ijk/media/player/IjkMediaPlayer;"
 private const val IJK_LOADER_METHOD = "loadLibrariesOnce"
-private const val WEBRTC_LOADER_CLASS =
-    "Lorg/hmwebrtc/NativeLibrary\$DefaultLoader;"
-private const val WEBRTC_LOADER_METHOD = "load"
+// Up to 6.0.x: Lorg/hmwebrtc/NativeLibrary$DefaultLoader;->load. 6.1+: inlined.
+private const val WEBRTC_FACTORY_CLASS = "Lorg/hmwebrtc/PeerConnectionFactory;"
+private const val WEBRTC_LIB_NAME = "haima_rtc_so"
 
 private const val CLOUD_ASSET_DIR =
     "assets/composeResources/com.xiaoji.egggame.features.cloud"
@@ -119,11 +118,18 @@ val stripCloudGamingPatch = bytecodePatch(
 
         // NativeLibrary$DefaultLoader.load(String)Z -> return false (the SDK's
         // own already-handled "native lib unavailable" outcome).
-        firstMethod {
-            definingClass == WEBRTC_LOADER_CLASS &&
-                name == WEBRTC_LOADER_METHOD
+        // 6.3.1 / 7.0.0 (telemetry audit N16): Lorg/hmwebrtc/NativeLibrary$DefaultLoader;
+        // no longer exists — R8 inlined the loader into the static initializer
+        // Lorg/hmwebrtc/PeerConnectionFactory;->j(Ll480;)V (7.0.0), whose
+        // loadLibrary("haima_rtc_so") is caught but which then calls
+        // nativeInitializeAndroidGlobals() uncaught. Stub that whole method instead:
+        // the one PeerConnectionFactory method carrying the "haima_rtc_so" literal.
+        // (This anchor never resolved on 6.1+, which is part of why the patch is
+        // still passed `-d` by release.yml — the asset strip is the other part.)
+        firstMethod(WEBRTC_LIB_NAME) {
+            definingClass == WEBRTC_FACTORY_CLASS && returnType == "V"
         }.apply {
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+            addInstruction(0, "return-void")
         }
     }
 }

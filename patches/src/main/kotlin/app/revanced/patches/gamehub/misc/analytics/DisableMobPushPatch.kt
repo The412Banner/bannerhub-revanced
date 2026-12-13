@@ -1,5 +1,6 @@
 package app.revanced.patches.gamehub.misc.analytics
 
+import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.removeInstruction
 import app.revanced.patcher.firstImmutableClassDefOrNull
 import app.revanced.patcher.firstMethod
@@ -33,6 +34,12 @@ private val mobNamePrefixes = listOf(
     "cn.fly.",    // Mob's analytics submodule, same vendor
 )
 
+// Mob meta-data that is not under a Mob package prefix (7.0.0 manifest):
+// AppKey/AppSecret (also hard-coded in Ltf2;->d()), push tag, MobID/FlyID versions.
+private val mobMetaNames = setOf(
+    "Mob-AppKey", "Mob-AppSecret", "MobPushTag", "mob_id_ver", "fly_id_ver",
+)
+
 private val componentTagsToDisable = listOf(
     "provider", "service", "receiver", "activity",
 )
@@ -56,6 +63,16 @@ private val disableMobPushManifestPatch = resourcePatch {
                     }
                 }
             }
+
+            // 7.0.0 (N8): the Mob credentials + version tags are app-level meta-data
+            // WITHOUT a com.mob./cn.fly. prefix — drop them by exact name.
+            val metasByName = app.getElementsByTagName("meta-data")
+            val extra = mutableListOf<Element>()
+            for (i in 0 until metasByName.length) {
+                val node = metasByName.item(i) as Element
+                if (node.getAttribute("android:name") in mobMetaNames) extra.add(node)
+            }
+            extra.forEach { it.parentNode.removeChild(it) }
 
             // <meta-data> doesn't support android:enabled — remove outright.
             val metas = app.getElementsByTagName("meta-data")
@@ -154,6 +171,16 @@ val disableMobPushPatch = bytecodePatch(
             // Reverse order so earlier indices remain valid after removal.
             removeInstruction(addReceiverIdx)
             removeInstruction(policyGrantIdx)
+            // 7.0.0 (telemetry audit N8): the helper (Ltf2;->d()V) is Mob/push setup
+            // and nothing else — MobSDK.init, submitPolicyGrantResult, the hard-coded
+            // Mob AppKey/Secret, push-permission prefs, Llm50;->s/r push start and
+            // MobPush.addPushReceiverInMain. Its other invokes are only prefs,
+            // Result/Intrinsics plumbing and the app logger. So return at entry: this
+            // also stops MobSDK.init itself, which the two removals above left running.
+            // Matters more on 7.0 than before: Ltf2;->e() calls this as soon as
+            // app_agreement_agreed is true, and login-free mode has to accept the
+            // agreement (the Game Library plugin will not start otherwise).
+            addInstruction(0, "return-void")
         }
 
         // 2. Helper method on the R8-mangled config class (`Lnt5;->N` in 6.0.4,

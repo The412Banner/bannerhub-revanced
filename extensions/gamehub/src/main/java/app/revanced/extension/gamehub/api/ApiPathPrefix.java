@@ -38,6 +38,15 @@ public final class ApiPathPrefix {
         return WORKER_HOST + "/" + TAG;
     }
 
+    /**
+     * 7.0 "Gin" gateway host (api-international/cn-gamehub.xiaoji.com) replacement:
+     * the Worker's /v7g route signs and forwards these calls with a generic
+     * identity (see "Route GameHub gateway through BannerHub API").
+     */
+    public static String ginHost() {
+        return WORKER_HOST + "/v7g";
+    }
+
     /** Absolute URL of the plugin-delivery manifest on the Worker. */
     public static String pluginManifestUrl() {
         return "https://" + WORKER_HOST + "/" + TAG + "/game/mobile/v1/plugin/latest";

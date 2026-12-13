@@ -1,5 +1,14 @@
 # BannerHub ReVanced — GameHub 6.0 Port Progress Log
 
+## 2026-12-13 — v7 made Latest + default branch (user word "make it latest release and default branch")
+
+- Backups: refs/backup/20261213/gamehub-631-build-before-v7-default, refs/backup/20261213/gamehub-700-build-at-v7-default.
+- 0abc126: update-badges BADGE_BRANCH + README badge URLs → gamehub-700-build; badge run 49087770727 dispatched.
+- Repo default branch gamehub-631-build → gamehub-700-build.
+- Release v1.0.0-700-pre16: pre-release off, Latest on (v6 1.0.2-631 no longer Latest). releases/latest/download/bh_explore_700.json = 200.
+- Side effect: v6 apps read releases/latest/download/bh_explore.json → now 404 → they keep their cached/baked Explore copy (no live news). Fix option: attach v6's bh_explore.json to the v7 release (user word).
+- Open: tag v1.0.0-700-pre16 still on d4ec7161 (v6 code), move = user word.
+
 ## 2026-12-13 — v7 beta pre-release v1.0.0-700-pre16 published (gamehub-700-build e6ef07ca; user go)
 
 **Run:** release.yml 49084503663 (version 1.0.0-700-pre16, stable + prerelease). Attempt 1 failed at Gradle plugin resolve (GitHub Packages did not serve app.revanced.patches 1.0.0-dev.11; same step green 20 min before) → re-run of failed jobs green: 9 variants + bh_explore_700.json + rvp files. Pre-release, Latest stays v6 1.0.2-631.

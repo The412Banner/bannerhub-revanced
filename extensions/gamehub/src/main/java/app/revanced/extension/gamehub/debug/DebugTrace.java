@@ -56,6 +56,31 @@ public final class DebugTrace {
      */
     public static void writeCaught(Throwable t) { write("save CATCH", t); }
 
+    /**
+     * 7.0.0 plugin-bridge failure probe (BridgeInvocationFailureException ctor).
+     * Logs code + the human-readable reason (BridgeFailure.getMessage()) and the
+     * first caller frames. Read by reflection so the extension does not need the
+     * host's bridge classes at compile time. Never throws.
+     */
+    public static void bridgeFailure(Object failure) {
+        try {
+            String msg = null;
+            try {
+                Object m = failure.getClass().getMethod("getMessage").invoke(failure);
+                msg = (m == null) ? null : m.toString();
+            } catch (Throwable ignored) {
+            }
+            StringBuilder sb = new StringBuilder("BridgeFailure ");
+            sb.append(failure).append(" message=").append(msg);
+            StackTraceElement[] st = new Throwable().getStackTrace();
+            for (int i = 2; i < st.length && i < 14; i++) {
+                sb.append("\n  at ").append(st[i]);
+            }
+            Log.w("BH-BRIDGE", sb.toString());
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void write(String message, Throwable t) {
         try {
             File f = ensureFile();
@@ -73,7 +98,14 @@ public final class DebugTrace {
             // own file error. Previously the cause only went through the Log.i path
             // below, which does not surface on this device, so failures were
             // effectively invisible.
-            Log.e(TAG, message, t != null ? t : e);
+            // No trace file (e.g. no Context yet): log the message, plus the
+            // caller's throwable if any. Our own "no dir" exception is not worth a
+            // stack trace on every call (7.0: FakeAuthToken.get() fires constantly).
+            if (t != null) {
+                Log.e(TAG, message, t);
+            } else {
+                Log.i(TAG, message);
+            }
             return;
         }
         // Use Log.i — this device's logcat filter strips app-tagged Log.e

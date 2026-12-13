@@ -285,5 +285,24 @@ val debugLogPatch = bytecodePatch(
         // Up to 6.0.9 it was: Lcb;->w (6.0.8 Lza;->x, 6.0.7 Lza;->w, 6.0.4
         // Lws7;->invokeSuspend) with markEl7Entry + markLaunchInsert/markLibraryInsert
         // before each DAO insert.
+
+        // PROBE 5 (7.0.0) - plugin-bridge failures. The 7.0 host logs a failed
+        // capability call only as "code=..., category=..., traceId=..."; the reason
+        // text lives in BridgeFailure.message and is dropped. Log it from the
+        // exception constructor (class + field names are stable, not R8-renamed).
+        // p1 is the BridgeFailure; the probe goes right before return-void, so no
+        // scratch register is needed.
+        firstMethod {
+            definingClass == "Lcom/xiaoji/egggame/pluginbridge/api/generated/BridgeInvocationFailureException;" &&
+                name == "<init>" &&
+                parameterTypes.map { it.toString() } ==
+                listOf("Lcom/xiaoji/egggame/pluginbridge/api/failure/BridgeFailure;")
+        }.apply {
+            val retIdx = indexOfFirstInstructionOrThrow { opcode == Opcode.RETURN_VOID }
+            addInstructions(
+                retIdx,
+                "invoke-static {p1}, $DEBUG_TRACE->bridgeFailure(Ljava/lang/Object;)V",
+            )
+        }
     }
 }

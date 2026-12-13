@@ -7,7 +7,7 @@ name: Release
 # (artifacts-only) mode.
 #
 # Version is derived in the build job's "Derive version" step:
-#   - workflow_dispatch: from inputs.version (e.g. "1.0.0-631-pre1")
+#   - workflow_dispatch: from inputs.version (e.g. "1.0.0-700-pre1")
 #   - push: tags: from GITHUB_REF_NAME stripped of leading "v"
 # All downstream jobs reference needs.build.outputs.version (no leading "v")
 # and needs.build.outputs.tag ("v" + version).
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version string for APK filenames + release tag (e.g. "1.0.0-631-pre1" or "1.0.0-631"). Strip leading v; the workflow re-adds it for the git tag. Required for workflow_dispatch.'
+        description: 'Version string for APK filenames + release tag (e.g. "1.0.0-700-pre1" or "1.0.0-700"). Strip leading v; the workflow re-adds it for the git tag. Required for workflow_dispatch.'
         required: false
       stable:
         description: "Cut a stable GitHub Release (default: artifact-only prerelease). Stable requires version to be set."
@@ -46,14 +46,14 @@ jobs:
         id: ver
         # Single source of truth for the version string used in APK filenames
         # AND the GitHub release tag. Stripped of any leading "v" so the patch
-        # job can interpolate it directly into "BannerHub-V6-${version}-…".
+        # job can interpolate it directly into "BannerHub-V7-${version}-…".
         # The release job re-adds "v" when creating the git tag.
         run: |
           set -e
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             RAW="${{ github.event.inputs.version }}"
             if [ -z "$RAW" ]; then
-              echo "::error::version input is required for workflow_dispatch. Example: 1.0.0-631-pre1"
+              echo "::error::version input is required for workflow_dispatch. Example: 1.0.0-700-pre1"
               exit 1
             fi
           else
@@ -116,16 +116,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download base-apk-631 \
-            --pattern "GameHub_6.3.1.apk" \
+          gh release download base-apk-700 \
+            --pattern "GameHub_7.0.0.apk" \
             --repo ${{ github.repository }} \
-            --output GameHub_6.3.1.apk
+            --output GameHub_7.0.0.apk
 
       - name: Stage shared artifacts
         run: |
           mkdir -p shared
           cp revanced-cli.jar shared/
-          cp GameHub_6.3.1.apk shared/
+          cp GameHub_7.0.0.apk shared/
           cp $(find patches/build/libs -name "*.rvp" ! -name "*-javadoc*" ! -name "*-sources*" | head -1) shared/patches.rvp
           # Side-channel artefacts that ship in the final release
           cp patches/build/libs/*.rvp shared/ 2>/dev/null || true
@@ -156,15 +156,15 @@ jobs:
         # side-by-side via different package names, same pattern as the two AnTuTu
         # variants which share "BannerHub v6 AnTuTu".
         variant:
-          - { name: Normal,         pkg: "banner.hub",                 label: "BannerHub v6" }
-          - { name: Normal-GHL,     pkg: "gamehub.lite",               label: "BannerHub v6" }
-          - { name: PuBG,           pkg: "com.tencent.ig",             label: "BannerHub v6 PuBG" }
-          - { name: AnTuTu,         pkg: "com.antutu.ABenchMark",      label: "BannerHub v6 AnTuTu" }
-          - { name: alt-AnTuTu,     pkg: "com.antutu.benchmark.full",  label: "BannerHub v6 AnTuTu" }
-          - { name: PuBG-CrossFire, pkg: "com.tencent.tmgp.cf",        label: "BannerHub v6 PuBG CrossFire" }
-          - { name: Ludashi,        pkg: "com.ludashi.aibench",        label: "BannerHub v6 Ludashi" }
-          - { name: Genshin,        pkg: "com.miHoYo.GenshinImpact",   label: "BannerHub v6 Genshin" }
-          - { name: Original,       pkg: "com.xiaoji.egggame",         label: "BannerHub v6" }
+          - { name: Normal,         pkg: "banner.hub",                 label: "BannerHub v7" }
+          - { name: Normal-GHL,     pkg: "gamehub.lite",               label: "BannerHub v7" }
+          - { name: PuBG,           pkg: "com.tencent.ig",             label: "BannerHub v7 PuBG" }
+          - { name: AnTuTu,         pkg: "com.antutu.ABenchMark",      label: "BannerHub v7 AnTuTu" }
+          - { name: alt-AnTuTu,     pkg: "com.antutu.benchmark.full",  label: "BannerHub v7 AnTuTu" }
+          - { name: PuBG-CrossFire, pkg: "com.tencent.tmgp.cf",        label: "BannerHub v7 PuBG CrossFire" }
+          - { name: Ludashi,        pkg: "com.ludashi.aibench",        label: "BannerHub v7 Ludashi" }
+          - { name: Genshin,        pkg: "com.miHoYo.GenshinImpact",   label: "BannerHub v7 Genshin" }
+          - { name: Original,       pkg: "com.xiaoji.egggame",         label: "BannerHub v7" }
     steps:
       - name: Checkout
         # Needed so the apksigner step can read keystore/bannerhub.keystore.
@@ -184,7 +184,7 @@ jobs:
 
       - name: Apply patches
         env:
-          FILENAME: BannerHub-V6-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
+          FILENAME: BannerHub-V7-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
         run: |
           set -e
           mkdir -p out
@@ -194,7 +194,7 @@ jobs:
           # parsed as a Java float suffix and triggers NumberFormatException
           # before the patch ever runs). The quotes also make values with
           # spaces (e.g. "BannerHub v6 PuBG CrossFire") a non-issue.
-          java -jar shared/revanced-cli.jar patch shared/GameHub_6.3.1.apk \
+          java -jar shared/revanced-cli.jar patch shared/GameHub_7.0.0.apk \
             --patches shared/patches.rvp \
             --bypass-verification \
             `# 610: "Strip cloud gaming" is broken on 6.1.0 (bytecode anchors gone) but its` \
@@ -218,7 +218,7 @@ jobs:
         # Cert SHA-256 is printed to logs so we can eyeball-confirm the
         # cert never changed between runs (= in-place updates guaranteed).
         env:
-          FILENAME: BannerHub-V6-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
+          FILENAME: BannerHub-V7-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
         run: |
           set -e
           BUILD_TOOLS="$(ls -d "${ANDROID_HOME}/build-tools"/* | sort -V | tail -1)"
@@ -241,7 +241,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: apk-${{ matrix.variant.name }}
-          path: out/BannerHub-V6-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
+          path: out/BannerHub-V7-${{ needs.build.outputs.version }}-Patched-${{ matrix.variant.name }}.apk
           # 14 days so prerelease APKs are downloadable for testing
           retention-days: 14
 
@@ -400,7 +400,7 @@ jobs:
             | Genshin | `com.miHoYo.GenshinImpact` | `…-Genshin.apk` |
             | Original | `com.xiaoji.egggame` | `…-Original.apk` |
 
-            Filenames follow `BannerHub-V6-${{ needs.build.outputs.version }}-Patched-{variant}.apk`. The version string is `BannerHub v6` (product) + our semver + `-631` (the GameHub base, `6.3.1`) — e.g. `${{ needs.build.outputs.version }}`.
+            Filenames follow `BannerHub-V7-${{ needs.build.outputs.version }}-Patched-{variant}.apk`. The version string is `BannerHub v6` (product) + our semver + `-631` (the GameHub base, `6.3.1`) — e.g. `${{ needs.build.outputs.version }}`.
 
             ### Install notes
 
@@ -446,7 +446,7 @@ jobs:
 
             PC-accurate controller vibration (including the preload-free rework) is built on **[TideGear](https://github.com/TideGear)**'s [GameHub-Vibration-Fix](https://github.com/TideGear/GameHub-Vibration-Fix) (PR #80 + PR #91), adapted with explicit permission, deriving from [GameNative](https://github.com/utkarshdalal/GameNative) (PR #1214). Full project credits (DXVK, VKD3D-Proton, Box64, FEX, Mesa Turnip, ReVanced, etc.) are in the [README Credits section](https://github.com/${{ github.repository }}/blob/gamehub-631-build/README.md#credits).
           files: |
-            apks/BannerHub-V6-*.apk
+            apks/BannerHub-V7-*.apk
             shared/*.rvp
             shared/rve/*.rve
             shared/bh_explore.json

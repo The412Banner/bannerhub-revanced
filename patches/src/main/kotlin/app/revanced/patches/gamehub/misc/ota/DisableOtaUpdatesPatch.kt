@@ -4,9 +4,8 @@ import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
-import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patches.gamehub.GAMEHUB_PACKAGE
-import app.revanced.util.indexOfFirstInstructionOrThrow
+import app.revanced.patches.gamehub.GAMEHUB_VERSION
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -32,60 +31,46 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // for parity and to remove a vendor-fingerprint from the APK.
 // =============================================================================
 
-private const val OTA_URL_PREFIX = "https://www.xiaoji.com/firmware/update"
-private const val LOOPBACK_URL = "http://127.0.0.1"
-
-private val otaCleanupResourcePatch = resourcePatch {
-    apply {
-        val libDir = get("lib")
-        if (libDir.exists() && libDir.isDirectory) {
-            libDir.listFiles()?.forEach { archDir ->
-                if (archDir.isDirectory) {
-                    listOf("libJieLiUsbOta.so", "libjl_ota_auth.so").forEach { lib ->
-                        if (archDir.resolve(lib).exists()) delete("lib/${archDir.name}/$lib")
-                    }
-                }
-            }
-        }
-    }
-}
+// 6.3.1 / 7.0.0 (telemetry audit N15) — RE-ANCHORED and un-pinned from 6.0.4.
+// The URL is no longer one literal: 7.0.0 Lhsa;->d(ILjava/lang/String;Ljava/lang/
+// String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;
+// (smali_classes3/hsa.smali) picks the host — const-string "ota-test.xiaoji.com"
+// (:7079, debug env) or "www.xiaoji.com" (:7087) — and joins it with the path
+// "firmware/update/x1" (:7107). 6.3.1 had the identical shape (Lf0a;->d). So the
+// method is found by the path literal and EVERY host literal in it is overwritten
+// with 127.0.0.1 right after its load (same register), keeping control flow and
+// try/catch untouched; the XiaoJi gamepad-firmware check then fails with a
+// connection refused. Effect: XiaoJi pad firmware updates are lost.
+// The JieLi lib strip is DROPPED: libJieLiUsbOta.so / libjl_ota_auth.so are loaded
+// by Lcom/jieli/jl_bt_ota/impl/RcspAuth;->loadLibrariesOnce, which is not stubbed,
+// so deleting them would risk an UnsatisfiedLinkError on the pad-settings screen.
+private const val OTA_PATH = "firmware/update/x1"
+private val OTA_HOSTS = setOf("www.xiaoji.com", "ota-test.xiaoji.com")
+private const val LOOPBACK_HOST = "127.0.0.1"
 
 @Suppress("unused")
 val disableOtaUpdatesPatch = bytecodePatch(
     name = "Disable OTA updates",
-    description = "Neutralises the periodic phone-home check at " +
-        "https://www.xiaoji.com/firmware/update/x1 by overwriting the URL " +
-        "register with http://127.0.0.1 immediately after the const-string " +
-        "load. The OTA call then fails silently with a connection-refused. " +
-        "Also strips the JieLi gamepad-firmware native libs (libJieLiUsbOta.so, " +
-        "libjl_ota_auth.so) which are dead weight on phone installs.",
+    description = "Points the XiaoJi gamepad-firmware update check " +
+        "(https://www.xiaoji.com/firmware/update/x1) at 127.0.0.1 by overwriting the host " +
+        "register right after each host literal. The check fails silently with a " +
+        "connection-refused; XiaoJi pad firmware updates are no longer offered.",
 ) {
-    // 6.0.7: the OTA phone-home URL (https://www.xiaoji.com/firmware/update/x1)
-    // is GONE entirely — the firmware-update check was removed from the build,
-    // so the const-string anchor finds nothing and there is nothing to neutralise
-    // (the 6.0.7 build runs fine on-device with this patch UNapplied). Pin
-    // compatibility to 6.0.4 → patcher skips it on 6.0.7 (skipped, not a failure).
-    // The JieLi-lib cleanup dependency is skipped alongside it (those libs are
-    // dead weight at worst; not worth keeping the patch alive). Kept for ≤6.0.4.
-    compatibleWith(GAMEHUB_PACKAGE("6.0.4"))
-    dependsOn(otaCleanupResourcePatch)
+    compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
 
     apply {
-        // Anchor structurally: any method containing a const-string load whose
-        // value starts with the OTA URL prefix. Survives R8 reshuffles AND the
-        // trailing-slash change the URL went through between 5.3.5 and 6.0.4.
-        firstMethod {
+        firstMethod(OTA_PATH) {
             implementation?.instructions?.any { ins ->
-                (ins as? ReferenceInstruction)?.reference
-                    ?.let { it is StringReference && it.string.startsWith(OTA_URL_PREFIX) } == true
+                ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string?.let { it in OTA_HOSTS } == true
             } == true
         }.apply {
-            val urlIndex = indexOfFirstInstructionOrThrow {
-                (this as? ReferenceInstruction)?.reference
-                    ?.let { it is StringReference && it.string.startsWith(OTA_URL_PREFIX) } == true
+            val hostIdxs = implementation!!.instructions.withIndex().filter { (_, ins) ->
+                ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string?.let { it in OTA_HOSTS } == true
+            }.map { it.index }
+            hostIdxs.reversed().forEach { i ->
+                val reg = getInstruction<OneRegisterInstruction>(i).registerA
+                addInstruction(i + 1, "const-string v$reg, \"$LOOPBACK_HOST\"")
             }
-            val urlReg = getInstruction<OneRegisterInstruction>(urlIndex).registerA
-            addInstruction(urlIndex + 1, "const-string v$urlReg, \"$LOOPBACK_URL\"")
         }
     }
 }

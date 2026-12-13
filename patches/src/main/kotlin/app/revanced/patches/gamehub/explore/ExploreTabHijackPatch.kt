@@ -95,7 +95,15 @@ private const val CLICK = "Lcom/xj/winemu/explore/BhExploreTabClick;"
 // iak (a Composable with 17 params). akg.w is therefore the ONLY
 // (one param == Lkgg;, returns V, contains "main_menu") method app-wide; siblings
 // akg.s(Lkgg;)V / akg.u(Lkgg;)V carry no "main_menu".
-private const val TAB_ENUM = "Lkgg;"
+// 6.3.1 → 7.0.0: bottom-nav VM akg→ski (smali_classes5/ski.smali, super Ln63;), the
+// tab-select dispatch w()→v(Lfji;)V (:2815 — same body: q(tab) side-effect call,
+// then the CAS loop over ski.w MutableStateFlow<Luji;> that emits "main_menu" when
+// the tab is fji.d = LIBRARY), tab enum Lkgg;→Lfji; (smali_classes5/fji.smali: enum
+// a..e = HOME(0) / COMMUNITY(1) / LEADERBOARD(2) / LIBRARY(3) / PROFILE(4) — same
+// constant names and ordinals, so CLICK's ordinal-0 check holds). "main_menu" now
+// occurs in ski (<init> :590, v() :2908, w(Ltji;)V :3272 — w takes a plain class)
+// and tdm (:357); ski.v is the only (Lfji;)V method carrying it.
+private const val TAB_ENUM = "Lfji;"
 private const val ANCHOR_STRING = "main_menu"
 
 @Suppress("unused")
@@ -118,7 +126,7 @@ val exploreTabHijackPatch = bytecodePatch(
         // The tab-select dispatch q(Lyw9;)V — the convergence point for UI taps
         // and programmatic nav. Anchored by its sole (Lyw9;)V + "main_menu" body.
         val tabSelectMethod = firstMethod {
-            parameterTypes == listOf(TAB_ENUM) &&
+            parameterTypes.map { it.toString() } == listOf(TAB_ENUM) &&
                 returnType == "V" &&
                 (implementation?.instructions?.any { ins ->
                     ins.opcode == Opcode.CONST_STRING &&

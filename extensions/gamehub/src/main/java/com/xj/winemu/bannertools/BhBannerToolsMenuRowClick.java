@@ -394,6 +394,8 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             Object click = newFunction1Proxy(fn1Cls);
             Object row = newRow(rowCls, null, ROW_LABEL, icon, null, click, true);
             if (row != null) list.add(row);
+            Log.i(TAG, "More-Menu row " + (row != null ? "added" : "NOT built") + " rows=" + list.size()
+                + " rowCls=" + rowCls.getName() + " first=" + (list.isEmpty() ? "-" : String.valueOf(list.get(0))));
         } catch (Throwable t) {
             Log.w(TAG, "appendBannerToolsRowTo failed", t);
         }

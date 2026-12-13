@@ -155,7 +155,9 @@ public final class BhExploreManifest {
     // whichever release is "Latest". Missing asset -> cache / shipped asset.
     private static final String REMOTE_URL =
         "https://github.com/The412Banner/bannerhub-revanced/releases/latest/download/bh_explore_700.json";
-    private static final String CACHE_NAME = "bh_explore_cache.json";
+    // 7.0.0: own cache file, so a cached v6 manifest (fetched by an earlier test
+    // build from bh_explore.json) is never shown on v7.
+    private static final String CACHE_NAME = "bh_explore_cache_700.json";
 
     // ── Version / update detection ────────────────────────────────────────────
     // INSTALLED version = assets/bh_version.json, baked into the APK at build
@@ -166,7 +168,7 @@ public final class BhExploreManifest {
     // deliberately NOT getPackageInfo().versionName, which is the host GameHub
     // version, not our BannerHub release tag.
     private static final String VERSION_ASSET = "bh_version.json";
-    private static final String PREFS = "bh_explore";
+    private static final String PREFS = "bh_explore_700"; // 7.0.0: v7-only latest-version state
     private static final String KEY_LATEST_VER = "latest_ver";
     private static final String KEY_LATEST_BUILD = "latest_build";
 

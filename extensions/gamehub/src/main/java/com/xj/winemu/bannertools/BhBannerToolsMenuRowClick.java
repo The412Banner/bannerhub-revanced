@@ -48,15 +48,21 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
     static final String LABEL_SENTINEL = "string:bh_banner_tools_label";
     static final String LABEL_SENTINEL_KEY = "bh_banner_tools_label";
 
-    // ── 6.3.1 host letter map (re-derive on every base bump; see the patch
-    // headers in patches/.../gamehub/common/MenuGameIdCapturePatch.kt) ──
+    // ── host letter map (FALLBACKS only since 7.0.0) ──
     // 6.0.9 → 6.3.1: uhd→cpm, xoc→blk, pcd→dzl, yc5.x→ena.L; qd5/t47/r47/lok are
     // now the real library names (un-obfuscated since 6.1.0).
-    private static final String MORE_MENU_ROW_CLS = "cpm";   // MoreMenuItem(DrawableResource,String,Function1)
-    private static final String TILE_ROW_CLS      = "blk";   // LocalDetailMoreMenuItem(String,String,Function0,DrawableResource)
-    private static final String LIST_ROW_CLS      = "dzl";   // MenuItemData(Function0,StringResource,boolean)
-    private static final String ICON_HOLDER_CLS   = "ena";   // Lena;->L:Lkotlin/Lazy; = drawable:core_icon_pc
-    private static final String ICON_HOLDER_FIELD = "L";
+    // 6.3.1 → 7.0.0: cpm→x6p, blk→rum, dzl→xbo, ena.L→fhb.K (drawable:core_icon_pc,
+    // the icon of the native first row "PC Game Settings").
+    // 7.0.0: the row class and the icon are taken from a NATIVE row already in
+    // the list whenever there is one (rowClassOf / iconFrom below), and the
+    // constructor is chosen by parameter TYPES, not by a fixed order — 6.3.1 →
+    // 7.0.0 reordered two of the three row constructors again. These letters are
+    // only used when a list arrives empty.
+    private static final String MORE_MENU_ROW_CLS = "x6p";   // MoreMenuItem(iconRes, title, onClick, isShow)
+    private static final String TILE_ROW_CLS      = "rum";   // LocalDetailMoreMenuItem(id, icon, label, onClick)
+    private static final String LIST_ROW_CLS      = "xbo";   // MenuItemData(textRes, trackElement, showUpdateDot, onClick, mask)
+    private static final String ICON_HOLDER_CLS   = "fhb";   // Lfhb;->K:Lkotlin/Lazy; = drawable:core_icon_pc
+    private static final String ICON_HOLDER_FIELD = "K";
     private static final String DRAWABLE_RES_CLS  = "org.jetbrains.compose.resources.DrawableResource";
     private static final String STRING_RES_CLS    = "org.jetbrains.compose.resources.StringResource";
     private static final String FUNCTION0_CLS     = "kotlin.jvm.functions.Function0";
@@ -373,21 +379,21 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             // library types are un-obfuscated since 6.1.0: icon is
             // org.jetbrains.compose.resources.DrawableResource, onClick is
             // kotlin.jvm.functions.Function1 — only the row class letter moves.
-            Class<?> uhdCls = Class.forName(MORE_MENU_ROW_CLS);
-            Class<?> qd5Cls = Class.forName(DRAWABLE_RES_CLS);
-            Class<?> t47Cls = Class.forName(FUNCTION1_CLS);
+            // 7.0.0: Lcpm→Lx6p "MoreMenuItem(iconRes, title, onClick, isShow)" —
+            // the ctor gained a trailing boolean isShow (native rows pass true).
+            Class<?> rowCls = rowClassOf(list, MORE_MENU_ROW_CLS);
+            Class<?> drawableCls = Class.forName(DRAWABLE_RES_CLS);
+            Class<?> fn1Cls = Class.forName(FUNCTION1_CLS);
 
-            Object icon = loadStaticIcon();
-            if (icon == null || !qd5Cls.isInstance(icon)) {
+            Object icon = iconFrom(list, drawableCls);
+            if (icon == null || !drawableCls.isInstance(icon)) {
                 Log.w(TAG, "no DrawableResource icon resolved; skipping More-Menu row");
                 return;
             }
 
-            Object click = newFunction1Proxy(t47Cls);
-            java.lang.reflect.Constructor<?> ctor =
-                uhdCls.getDeclaredConstructor(qd5Cls, String.class, t47Cls);
-            ctor.setAccessible(true);
-            list.add(ctor.newInstance(icon, ROW_LABEL, click));
+            Object click = newFunction1Proxy(fn1Cls);
+            Object row = newRow(rowCls, null, ROW_LABEL, icon, null, click, true);
+            if (row != null) list.add(row);
         } catch (Throwable t) {
             Log.w(TAG, "appendBannerToolsRowTo failed", t);
         }
@@ -438,18 +444,21 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             // 6.3.1: tile row Lxoc→Lblk "LocalDetailMoreMenuItem(id, icon, label,
             // onClick)" — ctor PARAM ORDER is (String id, String label, Function0
             // onClick, DrawableResource icon) (fields a=id b=icon c=label d=onClick).
-            Class<?> xocCls = Class.forName(TILE_ROW_CLS);
-            Class<?> qd5Cls = Class.forName(DRAWABLE_RES_CLS);
-            Class<?> r47Cls = Class.forName(FUNCTION0_CLS);
+            // 7.0.0: Lblk→Lrum, ctor order (String id, DrawableResource icon,
+            // String label, Function0 onClick). newRow() maps by type: with two
+            // String params the FIRST is the action id, the second the label.
+            java.util.List<?> src = (java.util.List<?>) original;
+            Class<?> rowCls = rowClassOf(src, TILE_ROW_CLS);
+            Class<?> drawableCls = Class.forName(DRAWABLE_RES_CLS);
+            Class<?> fn0Cls = Class.forName(FUNCTION0_CLS);
 
-            Object icon = loadStaticIcon();
-            if (icon == null || !qd5Cls.isInstance(icon)) return safeReturn(original);
+            Object icon = iconFrom(src, drawableCls);
+            if (icon == null || !drawableCls.isInstance(icon)) return safeReturn(original);
 
-            Object click = newFunction0Proxy(r47Cls);
-            java.lang.reflect.Constructor<?> ctor =
-                xocCls.getDeclaredConstructor(String.class, String.class, r47Cls, qd5Cls);
-            ctor.setAccessible(true);
-            augmented.add(ctor.newInstance(ACTION_ID, ROW_LABEL, click, icon));
+            Object click = newFunction0Proxy(fn0Cls);
+            Object row = newRow(rowCls, ACTION_ID, ROW_LABEL, icon, null, click, true);
+            if (row == null) return safeReturn(original);
+            augmented.add(row);
             return augmented;
         } catch (Throwable t) {
             Log.w(TAG, "appendScdRowToTedList failed", t);
@@ -481,26 +490,119 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
             // public (String id, String key, Set items) ctor — super Lpms; stores
             // id in field `a`, which is what maybeResolveCustomLabel reads — so no
             // Unsafe allocation is needed any more.
-            Class<?> pcdCls = Class.forName(LIST_ROW_CLS);
-            Class<?> lokCls = Class.forName(STRING_RES_CLS);
-            Class<?> r47Cls = Class.forName(FUNCTION0_CLS);
+            // 7.0.0: Ldzl→Lxbo "MenuItemData(textRes, highlighted, dismissOnClick,
+            // trackElement, showUpdateDot, onClick)", ctor (StringResource textRes,
+            // String trackElement, boolean showUpdateDot, Function0 onClick, int
+            // mask). Native rows pass mask 0x16 (dismissOnClick on, showUpdateDot
+            // forced off) — newRow() passes the same for an int param.
+            java.util.List<?> src = (java.util.List<?>) original;
+            Class<?> rowCls = rowClassOf(src, LIST_ROW_CLS);
+            Class<?> strResCls = Class.forName(STRING_RES_CLS);
+            Class<?> fn0Cls = Class.forName(FUNCTION0_CLS);
 
             java.lang.reflect.Constructor<?> labelCtor =
-                lokCls.getDeclaredConstructor(String.class, String.class, java.util.Set.class);
+                strResCls.getDeclaredConstructor(String.class, String.class, java.util.Set.class);
             labelCtor.setAccessible(true);
             Object label = labelCtor.newInstance(
                 LABEL_SENTINEL, LABEL_SENTINEL_KEY, java.util.Collections.emptySet());
 
-            Object click = newFunction0Proxy(r47Cls);
-            java.lang.reflect.Constructor<?> z4eCtor =
-                pcdCls.getDeclaredConstructor(r47Cls, lokCls, boolean.class);
-            z4eCtor.setAccessible(true);
-            augmented.add(z4eCtor.newInstance(click, label, true));
+            Object click = newFunction0Proxy(fn0Cls);
+            Object row = newRow(rowCls, ACTION_ID, null, null, label, click, true);
+            if (row == null) return safeReturn(original);
+            augmented.add(row);
             return augmented;
         } catch (Throwable t) {
             Log.w(TAG, "appendLibraryPopupRow failed", t);
             return safeReturn(original);
         }
+    }
+
+    // ── shape-driven row construction (7.0.0) ─────────────────────────────
+
+    /** Class of the first non-null element (a native row), else the fallback letter. */
+    private static Class<?> rowClassOf(java.util.List<?> list, String fallback) throws ClassNotFoundException {
+        for (Object o : list) {
+            if (o != null) return o.getClass();
+        }
+        return Class.forName(fallback);
+    }
+
+    /** DrawableResource held by a native row (the menu's own, known-renderable icon). */
+    private static Object iconFrom(java.util.List<?> list, Class<?> drawableCls) {
+        for (Object o : list) {
+            if (o == null) continue;
+            try {
+                for (Field f : o.getClass().getDeclaredFields()) {
+                    if (!drawableCls.isAssignableFrom(f.getType())) continue;
+                    f.setAccessible(true);
+                    Object v = f.get(o);
+                    if (drawableCls.isInstance(v)) return v;
+                }
+            } catch (Throwable ignored) { }
+            break; // only the first native row: same icon the 6.x code pinned
+        }
+        return loadStaticIcon();
+    }
+
+    /**
+     * Builds a row through the widest constructor whose parameter types are all
+     * understood, filling each parameter by TYPE: String → id then label (one
+     * String = label), DrawableResource → icon, StringResource → labelRes,
+     * Function0/Function1 → click, boolean → flag, int → 0x16 (the default-mask
+     * native MenuItemData rows pass). Returns null (logged) if nothing fits.
+     */
+    private static Object newRow(Class<?> rowCls, String id, String label, Object icon,
+                                 Object labelRes, Object click, boolean flag) {
+        java.lang.reflect.Constructor<?> best = null;
+        for (java.lang.reflect.Constructor<?> c : rowCls.getDeclaredConstructors()) {
+            if (!fillable(c.getParameterTypes(), icon, labelRes, click)) continue;
+            if (best == null || c.getParameterTypes().length > best.getParameterTypes().length) best = c;
+        }
+        if (best == null) {
+            Log.w(TAG, "no usable constructor on " + rowCls.getName());
+            return null;
+        }
+        Class<?>[] types = best.getParameterTypes();
+        int strings = 0;
+        for (Class<?> t : types) if (t == String.class) strings++;
+        Object[] args = new Object[types.length];
+        int seenStrings = 0;
+        for (int i = 0; i < types.length; i++) {
+            Class<?> t = types[i];
+            if (t == String.class) {
+                seenStrings++;
+                if (strings == 1) args[i] = label != null ? label : (id != null ? id : "");
+                else args[i] = seenStrings == 1 ? (id != null ? id : "") : (label != null ? label : "");
+            } else if (t == boolean.class) {
+                args[i] = flag;
+            } else if (t == int.class) {
+                args[i] = 0x16;
+            } else if (icon != null && t.isInstance(icon)) {
+                args[i] = icon;
+            } else if (labelRes != null && t.isInstance(labelRes)) {
+                args[i] = labelRes;
+            } else if (click != null && t.isInstance(click)) {
+                args[i] = click;
+            }
+        }
+        try {
+            best.setAccessible(true);
+            return best.newInstance(args);
+        } catch (Throwable t) {
+            Log.w(TAG, "row construction failed on " + rowCls.getName(), t);
+            return null;
+        }
+    }
+
+    private static boolean fillable(Class<?>[] types, Object icon, Object labelRes, Object click) {
+        for (Class<?> t : types) {
+            if (t == String.class || t == boolean.class || t == int.class) continue;
+            if (icon != null && t.isInstance(icon)) continue;
+            if (labelRes != null && t.isInstance(labelRes)) continue;
+            if (click != null && t.isInstance(click)) continue;
+            return false;
+        }
+        return true;
     }
 
     // R8 renamed kotlin Function1/Function0; a Java `implements` is a

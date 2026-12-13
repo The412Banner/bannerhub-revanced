@@ -1,15 +1,10 @@
 package app.revanced.patches.gamehub.common
 
 import app.revanced.patcher.extensions.addInstructions
-import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.gamehub.GAMEHUB_PACKAGE
 import app.revanced.patches.gamehub.GAMEHUB_VERSION
 import app.revanced.patches.gamehub.misc.extension.sharedGamehubExtensionPatch
-import app.revanced.util.getReference
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // =========================================================================
 // Shared per-game id capture. Injects ONE index-0
@@ -79,26 +74,12 @@ val menuGameIdCapturePatch = bytecodePatch(
         //   Ltzg;→Lcpm;(DrawableResource,String,Function1), now built 12× here
         //   (6.3.x added one More-Menu row) — dependents that count rows must
         //   expect 12.
-        val menuMethod = firstMethod {
-            parameterTypes == listOf(
-                "Lwed;", "I", "Lkotlin/jvm/functions/Function0;", "Z", "Lj0e;",
-                "Landroidx/compose/runtime/Composer;", "I",
-            ) &&
-                returnType == "V" &&
-                (implementation?.instructions?.any { ins ->
-                    ins.opcode == Opcode.INVOKE_DIRECT &&
-                        (ins as? ReferenceInstruction)?.reference
-                            ?.let { it is MethodReference &&
-                                    it.definingClass == "Lcpm;" &&
-                                    it.name == "<init>" &&
-                                    it.parameterTypes.toList() == listOf(
-                                        "Lorg/jetbrains/compose/resources/DrawableResource;",
-                                        "Ljava/lang/String;",
-                                        "Lkotlin/jvm/functions/Function1;",
-                                    )
-                            } == true
-                } ?: false)
-        }
+        // 7.0.0: Lwhd;->a → Lg7e;->a(Lp4e;ILFunction0;ZLvse;LFunction2;Composer;I)V —
+        //   8 params now (a Function2 was added), p0 Lwed;→Lp4e; = GameDetailArgs, row
+        //   Lcpm;→Lx6p; "MoreMenuItem(iconRes, title, onClick, isShow)" with a 4-arg
+        //   ctor (…, Z isShow), built 10× here. Located by MenuSites.moreMenuBuilder()
+        //   (toString-prefix anchors, no letters) — see common/MenuSites.kt.
+        val menuMethod = moreMenuBuilder()
         menuMethod.addInstructions(0, capture)
 
         // Library-tile popup — 6.0.7: Ly7c;->f(Lz7c;Lgv6;Lev6;ZLfyc;Leh3;I)V
@@ -127,19 +108,16 @@ val menuGameIdCapturePatch = bytecodePatch(
         //   DrawableResource) — param ORDER changed, only class+name are anchored —
         //   built 5× here. A sibling Lnws;->d(Lows;…) shares the 7-param shape with a
         //   different p0; the explicit p0 type keeps this unique.
-        val libraryMenuMethod = firstMethod {
-            parameterTypes == listOf(
-                "Lymk;", "Lkotlin/jvm/functions/Function1;", "Lkotlin/jvm/functions/Function0;",
-                "Z", "Landroidx/compose/ui/Modifier;",
-                "Landroidx/compose/runtime/Composer;", "I",
-            ) &&
-                returnType == "V" &&
-                (implementation?.instructions?.count { ins ->
-                    ins.opcode == Opcode.INVOKE_DIRECT &&
-                        (ins as? ReferenceInstruction)?.getReference<MethodReference>()
-                            ?.let { it.definingClass == "Lblk;" && it.name == "<init>" } == true
-                } ?: 0) >= 4
-        }
+        // 7.0.0: Lxmk;->f → Lpwm;->f(Lqwm;Function1;Function0;Function0;ZModifier;
+        //   Composer;I)V — 8 params (second Function0 added). p0 Lymk;→Lqwm; =
+        //   LocalGameDetailState; tile row Lblk;→Lrum; ctor order changed AGAIN to
+        //   (String id, DrawableResource icon, String label, Function0 onClick), built
+        //   6× here. Located by MenuSites.tileMenuBuilder().
+        //   ⚠️ 7.0's LocalGameDetailState.toString renders no plain `gameId=`; its id
+        //   fields are steamLibraryGameId= / runtimeGameId= (capital G), which
+        //   BhMenuGameId's patterns do not match — same as 6.3.1 (no id there
+        //   either), so this site keeps relying on the persisted last capture.
+        val libraryMenuMethod = tileMenuBuilder()
         libraryMenuMethod.addInstructions(0, capture)
 
         // Library-LIST popup — 6.0.7: Levb;->b0(Loza;Z…11 params)List; (static,
@@ -187,13 +165,15 @@ val menuGameIdCapturePatch = bytecodePatch(
         //   (1 method in the apk). p0 Llke;→Ln1j; = LandHeroMenuContext
         //   ("LandHeroMenuContext(gameInfo=" in n1j); row ctor Lctg;→Ldzl;
         //   (StringResource,Function0,I), built 8× here.
-        val pzcMethod = firstMethod {
-            parameterTypes == listOf(
-                "Ln1j;", "Z", "Ly7k;", "Ly7k;", "Lj7j;", "Lj7j;",
-                "Lhnh;", "Lxv;", "Lx7k;", "Ly7k;",
-            ) &&
-                returnType == "Ljava/util/List;"
-        }
+        // 7.0.0: Lbp20;->v → Lj9l;->c(Le9l;ZZLhoe;Luam;Luam;Ltxh;Ltxh;Lq2h;Lqwj;Ltam;
+        //   Luam;Z)Ljava/util/List; — 13 params now. p0 Ln1j;→Le9l; =
+        //   LandHeroMenuContext ("LandHeroMenuContext(gameInfo=GameInfo(id=…,
+        //   serverGameId=N, …)" — P_SERVER_PLAIN still matches); row Ldzl;→Lxbo;
+        //   "MenuItemData(textRes, highlighted, dismissOnClick, trackElement,
+        //   showUpdateDot, onClick)", ctor (StringResource, String trackElement,
+        //   Z showUpdateDot, Function0, I mask), built 9× here. The 5-row sibling
+        //   Lj9l;->d takes Ldal; first, so the p0 anchor keeps them apart.
+        val pzcMethod = listMenuBuilder()
         pzcMethod.addInstructions(0, capture)
     }
 }

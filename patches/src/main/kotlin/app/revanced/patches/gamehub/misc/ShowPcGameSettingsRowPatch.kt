@@ -1,14 +1,13 @@
 package app.revanced.patches.gamehub.misc
 
 import app.revanced.patcher.extensions.removeInstruction
-import app.revanced.patcher.firstMethod
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.gamehub.GAMEHUB_PACKAGE
 import app.revanced.patches.gamehub.GAMEHUB_VERSION
+import app.revanced.patches.gamehub.common.moreMenuBuilder
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // =============================================================================
 // Forces "PC Game Settings" to always appear in the Explorer view's
@@ -86,10 +85,17 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // the gate `if-eqz v32, :cond_65` sits right after createListBuilder(), ~9 instrs
 // before the label sget (the row icon Lena;->L = core_icon_pc is in between).
 // Row ctor Luhd;→Lcpm;(DrawableResource,String,Function1), built 12× here.
-private const val PC_SETTINGS_LABEL_CLASS = "Lekx;"   // 6.0.9: Lnkk;  6.0.8: Lssj;  6.0.7: Llsj;  6.0.4: Lmil;
-private const val PC_SETTINGS_LABEL_FIELD = "x"       // 6.0.9: q0  6.0.8: c0
+// 7.0.0 verified (7.0.0 apktool tree): menu method Lwhd;->a → Lg7e;->a(Lp4e;I
+// Function0;ZLvse;Function2;Composer;I)V, now located by MenuSites.moreMenuBuilder()
+// (toString-prefix anchors — no ROW_DATA letter any more). Label = Lbh10;->Q0:
+// Lkotlin/Lazy; (λ Lyg10;(0x16) → packed-switch :pswitch_6 → yg10.k() →
+// "string:features_game_pc_settings", yg10.smali:2987), sget once in g7e.a as the
+// FIRST row after createListBuilder(); its gate `if-eqz v21, :cond_7a` sits right
+// after createListBuilder(), 3 instructions before the label sget (the row icon
+// Lfhb;->K = core_icon_pc, λ Lofb; :140, is loaded in between).
+private const val PC_SETTINGS_LABEL_CLASS = "Lbh10;"  // 6.3.1: Lekx;  6.0.9: Lnkk;  6.0.8: Lssj;  6.0.7: Llsj;  6.0.4: Lmil;
+private const val PC_SETTINGS_LABEL_FIELD = "Q0"      // 6.3.1: x  6.0.9: q0  6.0.8: c0
 private const val LABEL_WRAPPER = "Lkotlin/Lazy;"     // 6.0.9: Lkwk;  6.0.8: Lb4k;  6.0.7: Lu3k;  6.0.4: Lxrl;
-private const val ROW_DATA = "Lcpm;"                  // 6.0.9: Luhd;  6.0.8: Lwyc;  6.0.7: Ltyc;  6.0.4: Liae;  (More-Menu row item)
 
 private const val MAX_BACKWARD_SCAN = 40
 
@@ -109,26 +115,7 @@ val showPcGameSettingsRowPatch = bytecodePatch(
         // parameter signature (Lf17;ILev6;Ljh7;Leh3;I)V and further pinned by
         // the presence of the More-Menu row-item constructor (ROW_DATA), which
         // is unique to this method among any signature sig-sharers.
-        val menuMethod = firstMethod {
-            parameterTypes == listOf(
-                "Lwed;", "I", "Lkotlin/jvm/functions/Function0;", "Z", "Lj0e;",
-                "Landroidx/compose/runtime/Composer;", "I",
-            ) &&
-                returnType == "V" &&
-                (implementation?.instructions?.any { ins ->
-                    ins.opcode == Opcode.INVOKE_DIRECT &&
-                        (ins as? ReferenceInstruction)?.reference
-                            ?.let { it is MethodReference &&
-                                    it.definingClass == ROW_DATA &&
-                                    it.name == "<init>" &&
-                                    it.parameterTypes.toList() == listOf(
-                                        "Lorg/jetbrains/compose/resources/DrawableResource;",
-                                        "Ljava/lang/String;",
-                                        "Lkotlin/jvm/functions/Function1;",
-                                    )
-                            } == true
-                } ?: false)
-        }
+        val menuMethod = moreMenuBuilder()
 
         val instructions = menuMethod.implementation!!.instructions.toList()
 

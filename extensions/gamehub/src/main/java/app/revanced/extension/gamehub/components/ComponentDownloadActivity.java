@@ -185,6 +185,7 @@ public class ComponentDownloadActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         setContentView(root);
+        BhComponentUi.applySystemBarInsets(root, header);
     }
 
     private void paintQuickChip() {
@@ -587,7 +588,9 @@ public class ComponentDownloadActivity extends Activity {
                 try { if (pd.isShowing()) pd.dismiss(); } catch (Throwable ignored) { }
                 if (isFinishing() || isDestroyed()) return;
                 if (r.ok) {
-                    Toast.makeText(this, "Added: " + spec.displayName, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Added: " + spec.displayName
+                            + (r.warning != null ? " — " + r.warning : ""),
+                            r.warning != null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
                     BhInjectedRegistry.reloadPcEngineWithToast(this);
                 } else {
                     Toast.makeText(this, "Injection failed" + (r.error != null ? ": " + r.error : ""),

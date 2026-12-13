@@ -200,6 +200,7 @@ public class ComponentPickerActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         setContentView(root);
+        BhComponentUi.applySystemBarInsets(root, header);
     }
 
     private void refreshList() {

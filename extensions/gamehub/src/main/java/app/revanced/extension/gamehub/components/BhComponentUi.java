@@ -1,11 +1,14 @@
 package app.revanced.extension.gamehub.components;
 
 import android.content.Context;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -42,6 +45,37 @@ final class BhComponentUi {
     static int dp(Context ctx, int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
                 ctx.getResources().getDisplayMetrics());
+    }
+
+    /**
+     * Edge-to-edge fix. GameHub 7.0 targets SDK 36, so on Android 15+ these
+     * activities are laid out under the status and navigation bars (the opt-out
+     * is gone in 16). Adds the status bar / cutout height to {@code top}'s top
+     * padding (so the header colour runs under the status bar) and the side
+     * bars, navigation bar and keyboard to {@code root}'s padding. Older
+     * Android versions still fit the window to the bars themselves, so nothing
+     * is added there. Call after the paddings are set.
+     */
+    static void applySystemBarInsets(final View root, final View top) {
+        if (root == null || Build.VERSION.SDK_INT < 35) return;
+        final View head = top != null ? top : root;
+        final int rl = root.getPaddingLeft(), rt = root.getPaddingTop(),
+                rr = root.getPaddingRight(), rb = root.getPaddingBottom();
+        final int hl = head.getPaddingLeft(), ht = head.getPaddingTop(),
+                hr = head.getPaddingRight(), hb = head.getPaddingBottom();
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            int bottom = Math.max(bars.bottom, ime.bottom);
+            if (head == root) {
+                root.setPadding(rl + bars.left, rt + bars.top, rr + bars.right, rb + bottom);
+            } else {
+                root.setPadding(rl + bars.left, rt, rr + bars.right, rb + bottom);
+                head.setPadding(hl, ht + bars.top, hr, hb);
+            }
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     static GradientDrawable roundBg(Context ctx, int color, int radiusDp) {

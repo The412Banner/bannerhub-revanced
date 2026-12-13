@@ -156,6 +156,8 @@ public final class BhComponentInjector {
         /** Component folder (EXTRACT / FOLDER) or the parked archive (PARK_TZST). */
         public File installed;
         public BhInjectedRegistry.Entry entry;
+        /** Non-blocking problem after a successful injection (shown with the "Added" toast), or null. */
+        public String warning;
 
         static Result fail(String why) {
             Result r = new Result();
@@ -506,7 +508,9 @@ public final class BhComponentInjector {
                 dismissQuietly(pd);
                 if (host.isFinishing() || host.isDestroyed()) return;
                 if (r.ok) {
-                    Toast.makeText(host, "Added: " + spec.displayName, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(host, "Added: " + spec.displayName
+                            + (r.warning != null ? " — " + r.warning : ""),
+                            r.warning != null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
                     BhInjectedRegistry.reloadPcEngineWithToast(host);
                 } else {
                     Toast.makeText(host, "Injection failed" + (r.error != null ? ": " + r.error : ""),
@@ -589,6 +593,7 @@ public final class BhComponentInjector {
         r.ok = true;
         r.installed = dest;
         r.entry = e;
+        r.warning = publishRuntime(ctx, e);
         return r;
     }
 
@@ -685,6 +690,7 @@ public final class BhComponentInjector {
             r.ok = true;
             r.installed = dest;
             r.entry = e;
+            r.warning = publishRuntime(ctx, e);
             return r;
         } finally {
             BhInjectedRegistry.deleteTree(tmp);
@@ -702,6 +708,18 @@ public final class BhComponentInjector {
     }
 
     // ── Shared ────────────────────────────────────────────────────────────
+
+    /**
+     * GameHub 7.0: DXVK / VKD3D / FEX / cross86 run from the plugin's runtime
+     * store, not from the component folder — write the store entry next to the
+     * registry row. Null when done or not needed; else why GameHub 7 will show
+     * the component as not installed.
+     */
+    private static String publishRuntime(Context ctx, BhInjectedRegistry.Entry e) {
+        String err = BhRuntimeStore.publish(ctx, e.name, e.version, e.type);
+        if (err != null) Log.w(TAG, "runtime store entry for " + e.name + " not written: " + err);
+        return err == null ? null : "GameHub 7 cannot use it yet: " + err;
+    }
 
     private static BhInjectedRegistry.Entry entryFor(ComponentSpec spec, Inspection insp, String state) {
         BhInjectedRegistry.Entry e = new BhInjectedRegistry.Entry();

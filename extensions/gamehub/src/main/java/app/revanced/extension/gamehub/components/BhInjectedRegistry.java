@@ -72,7 +72,10 @@ import java.util.Map;
  *       lands: {@code <filesDir>/xj_winemu/xj_downloads/component/<name>/<version>/<md5>.tzst}.
  *       The plugin's own extractor + md5 check install it on first use.</li>
  *   <li>{@code Extracted} — the files are already in the plugin's component
- *       layout: {@code <filesDir>/usr/home/components/<name>/}.</li>
+ *       layout: {@code <filesDir>/usr/home/components/<name>/}. On GameHub 7.0
+ *       DXVK / VKD3D / FEX / cross86 rows also need an entry in the plugin's
+ *       runtime-component store ({@link BhRuntimeStore}), or the plugin marks
+ *       the row not installed.</li>
  * </ul>
  * A {@code .bh_injected} marker (3.8.1 convention) is dropped next to the
  * bytes: in the component folder for Extracted, in the archive's version
@@ -173,6 +176,9 @@ public final class BhInjectedRegistry {
         }
         if (downloadDir(ctx, name).exists()) {
             return "A download folder for \"" + name + "\" already exists";
+        }
+        if (BhRuntimeStore.hasForeignEntry(ctx, name)) {
+            return "A GameHub runtime component called \"" + name + "\" is already installed";
         }
         return null;
     }
@@ -312,6 +318,8 @@ public final class BhInjectedRegistry {
         purgeUnifiedRow(ctx, name);
         deleteTree(componentDir(ctx, name));
         deleteTree(downloadDir(ctx, name));
+        // GameHub 7.0 copy the plugin runs DXVK / VKD3D / FEX / cross86 from.
+        BhRuntimeStore.removeAll(ctx, name);
         // The plugin wires a selected component into each prefix with absolute
         // symlinks (drive_c/windows/{,system32,syswow64}/*.dll -> components/<name>/...;
         // translators as libarm64ec_import.dll / libwow64_import.dll). It does not
@@ -330,10 +338,11 @@ public final class BhInjectedRegistry {
 
     /**
      * Deletes every symlink under {@code <prefix>/drive_c/windows/{,system32,syswow64}}
-     * of every container whose target lives under {@code usr/home/components/} and
-     * no longer exists. Bounded walk (no recursion beyond those three dirs).
-     * The plugin recreates the links for the currently selected components on
-     * the next launch. Returns how many were removed.
+     * of every container whose target lives under {@code usr/home/components/} or
+     * (GameHub 7.0) {@code usr/runtime-components/} and no longer exists. Bounded
+     * walk (no recursion beyond those three dirs). The plugin recreates the links
+     * for the currently selected components on the next launch. Returns how many
+     * were removed.
      */
     public static int sweepDanglingComponentLinks(Context ctx) {
         int removed = 0;
@@ -341,6 +350,8 @@ public final class BhInjectedRegistry {
             File filesDir = ctx.getFilesDir();
             String componentsRoot = new File(filesDir, COMPONENTS_SUBDIR).getCanonicalPath() + "/";
             String componentsRootUser = componentsRoot.replaceFirst("^/data/data/", "/data/user/0/");
+            String runtimeRoot = new File(filesDir, BhRuntimeStore.RUNTIME_SUBDIR).getCanonicalPath() + "/";
+            String runtimeRootUser = runtimeRoot.replaceFirst("^/data/data/", "/data/user/0/");
             for (String root : PREFIX_ROOTS) {
                 File[] prefixes = new File(filesDir, root).listFiles();
                 if (prefixes == null) continue;
@@ -358,7 +369,8 @@ public final class BhInjectedRegistry {
                             try {
                                 target = java.nio.file.Files.readSymbolicLink(path).toString();
                             } catch (Throwable t) { continue; }
-                            if (!(target.startsWith(componentsRoot) || target.startsWith(componentsRootUser))) continue;
+                            if (!(target.startsWith(componentsRoot) || target.startsWith(componentsRootUser)
+                                    || target.startsWith(runtimeRoot) || target.startsWith(runtimeRootUser))) continue;
                             if (new File(target).exists()) continue;
                             if (e.delete()) {
                                 removed++;

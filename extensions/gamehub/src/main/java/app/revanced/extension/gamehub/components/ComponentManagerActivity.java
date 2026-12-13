@@ -60,15 +60,24 @@ public class ComponentManagerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // Sweep ghost rows (removed here, still persisted by the plugin) so the
-        // pickers and this list agree; the plugin restarts only if something changed.
+        // pickers and this list agree, and give injected DXVK / VKD3D / FEX / cross86
+        // their GameHub 7.0 runtime-store entry if they have none (components
+        // injected by an older build). The plugin restarts only if something changed.
         new Thread(() -> {
             final int purged = BhInjectedRegistry.purgeStaleUnifiedRows(this);
             final int unlinked = BhInjectedRegistry.sweepDanglingComponentLinks(this);
-            if (purged > 0 || unlinked > 0) runOnUiThread(() -> {
+            final int published = BhRuntimeStore.migrate(this);
+            if (purged > 0 || unlinked > 0 || published > 0) runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (purged > 0) BhInjectedRegistry.reloadPcEngine(this);
-                Toast.makeText(this, "Cleaned " + purged + " stale registry row(s), "
-                        + unlinked + " dangling prefix link(s)", Toast.LENGTH_SHORT).show();
+                if (purged > 0 || published > 0) BhInjectedRegistry.reloadPcEngine(this);
+                StringBuilder msg = new StringBuilder();
+                if (published > 0) msg.append("Registered ").append(published).append(" component(s) for the PC engine");
+                if (purged > 0 || unlinked > 0) {
+                    if (msg.length() > 0) msg.append("; ");
+                    msg.append("cleaned ").append(purged).append(" stale registry row(s), ")
+                            .append(unlinked).append(" dangling prefix link(s)");
+                }
+                Toast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
             });
         }, "bh-component-purge").start();
         rebuild();
@@ -103,6 +112,7 @@ public class ComponentManagerActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         setContentView(root);
+        BhComponentUi.applySystemBarInsets(root, header);
     }
 
     private void openPicker() {

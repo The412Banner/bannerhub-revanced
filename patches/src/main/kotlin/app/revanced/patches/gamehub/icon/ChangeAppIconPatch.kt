@@ -138,10 +138,26 @@ val changeAppIconPatch = resourcePatch(
             oldVector.delete()
         }
 
-        // ---- In-app Wine logo ------------------------------------------------
-        // Overwrites the original 240×72 wine_logo.png. Dimensions match,
-        // aspect ratio matches, so any ImageView measuring wrap_content
-        // against the resource keeps its existing layout.
+        // 7.0.0: the adaptive icon's FOREGROUND is no longer ic_launcher_foreground.
+        // res/mipmap-anydpi/ic_launcher.xml now reads
+        //   <foreground android:drawable="@drawable/ic_launcher_foreground_badge" />
+        //   <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+        // so the edit above only replaced the MONOCHROME layer and the launcher kept
+        // GameHub's logo. Read every adaptive-icon XML and give each drawable its
+        // <foreground>/<monochrome> layers name the same raster treatment (on 6.3.1
+        // both layers named ic_launcher_foreground, so this is a no-op there).
+        val layerRef = Regex("""<(?:foreground|monochrome)\s+android:drawable="@drawable/([A-Za-z0-9_]+)"""")
+        get("res").listFiles { f -> f.isDirectory && f.name.startsWith("mipmap-anydpi") }
+            ?.flatMap { dir -> dir.listFiles { f -> f.name.endsWith(".xml") }?.toList() ?: emptyList() }
+            ?.flatMap { xml -> layerRef.findAll(xml.readText()).map { it.groupValues[1] }.toList() }
+            ?.toSet()
+            ?.filter { it != "ic_launcher_foreground" }
+            ?.forEach { name ->
+                copy(FOREGROUND_RESOURCE, "res/drawable-xxxhdpi/$name.png")
+                val vector = get("res/drawable/$name.xml")
+                if (vector.exists()) vector.delete()
+            }
+
         copy(WINE_LOGO_RESOURCE, WINE_LOGO_DEST)
 
         // ---- Auth-screen "landscape" logo (Compose Multiplatform) -----------

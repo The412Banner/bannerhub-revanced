@@ -41,6 +41,9 @@ val gogManifestPatch = resourcePatch(
         "owned-library + download validation; the GameHub-library/launch bridge and " +
         "the production Profile-screen entry row are deferred to Phase 2. " +
         "GogMainActivity is exported in Phase 1 only as the temporary adb dev entry.",
+    // 7.0.0: off by default — GameHub 7 has GOG built in (Game Library plugin) /
+    // the recording-audio switch has no host anchor on 7.0 (BannerHub v7, user 12-13).
+    use = false,
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
     // The GOG store always ships with its native download engine

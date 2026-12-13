@@ -15,6 +15,9 @@ val audioManifestPatch = resourcePatch(
     description = "Registers BhAudioSettingsActivity in the manifest so the " +
         "Banner Tools \"Audio\" tile can launch it by explicit-Intent. " +
         "Internal-only (android:exported=\"false\"); no <intent-filter>.",
+    // 7.0.0: off by default — GameHub 7 has GOG built in (Game Library plugin) /
+    // the recording-audio switch has no host anchor on 7.0 (BannerHub v7, user 12-13).
+    use = false,
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
 

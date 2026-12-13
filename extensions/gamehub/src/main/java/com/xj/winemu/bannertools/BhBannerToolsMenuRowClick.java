@@ -82,11 +82,11 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
     // "Components" (6.3.1) opens the Component Manager — inject / list /
     // remove PC-engine components (GPU driver, DXVK, VKD3D, translator,
     // library) from a .tzst or an extracted folder; global, no game needed.
+    // 7.0.0 (BannerHub v7): "Audio" and "GOG" removed — GameHub 7 has GOG
+    // built in and the recording-audio switch has no 7.0 host anchor.
     private static final String[] TILE_LABELS = new String[] {
         "Vibration",
         "Game ID",
-        "Audio",
-        "GOG",
         "Overlay",
         "Root",
         "Components",
@@ -94,8 +94,6 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
     private static final String[] TILE_DRAWABLES = new String[] {
         "bh_bt_vibration",
         "bh_bt_game_id",
-        "bh_bt_audio",
-        "bh_bt_gog",
         "bh_bt_overlay",
         "bh_bt_root",
         "bh_bt_components",
@@ -103,8 +101,8 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
 
     // Tile indices that act on the CURRENT GAME (need a gameId in scope).
     // When Banner Tools is opened from the Explore page (no game), these are
-    // greyed + non-interactive; the global tiles (Audio, GOG, Overlay, Root,
-    // Components) stay usable. Keep in sync with dispatch(int) ordering.
+    // greyed + non-interactive; the global tiles (Overlay, Root, Components)
+    // stay usable. Keep in sync with dispatch(int) ordering.
     private static boolean isPerGameTile(int i) {
         return i == 0 || i == 1; // Vibration/Game ID
     }
@@ -299,21 +297,12 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
                     new com.xj.winemu.gameid.BhGameIdDisplayMenuRowClick().invoke(null);
                     break;
                 case 2:
-                    new com.xj.winemu.audio.BhAudioMenuRowClick().invoke(null);
-                    break;
-                case 3:
-                    // GOG tile opens the GOG login/library hub Activity
-                    // (not a dialog like the others); BhGogMenuRowClick.invoke
-                    // walks to the top Activity and startActivity(GogMainActivity).
-                    new com.xj.winemu.gog.BhGogMenuRowClick().invoke(null);
-                    break;
-                case 4:
                     com.xj.winemu.perf.BhPerfMenus.showOverlayToggleDialog(host);
                     break;
-                case 5:
+                case 3:
                     com.xj.winemu.perf.BhPerfMenus.showRootDialog(host);
                     break;
-                case 6:
+                case 4:
                     // Component Manager Activity (registered by
                     // componentManagerManifestPatch); global like GOG.
                     com.xj.winemu.components.BhComponentsMenu.open(host);
@@ -530,6 +519,8 @@ public final class BhBannerToolsMenuRowClick implements Function1<Object, Object
 
             Object click = newFunction0Proxy(fn0Cls);
             Object row = newRow(rowCls, ACTION_ID, null, null, label, click, true);
+            Log.i(TAG, "list-popup row " + (row != null ? "added" : "NOT built") + " rows=" + src.size()
+                + " rowCls=" + rowCls.getName() + " row=" + row);
             if (row == null) return safeReturn(original);
             augmented.add(row);
             return augmented;

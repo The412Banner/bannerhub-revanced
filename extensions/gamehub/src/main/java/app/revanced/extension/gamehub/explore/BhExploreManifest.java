@@ -59,27 +59,27 @@ public final class BhExploreManifest {
         +     "\"icon\":\"bh_explore_logo\","
         +     "\"arg\":\"https://github.com/The412Banner/bannerhub-revanced\","
         +     "\"body\":\""
-        +       "WHAT'S NEW IN v1.6.0\\n"
-        +       "\\u2022 GOG integration \\u2014 sign in and play your GOG library\\n"
-        +       "\\u2022 BannerHub Explore \\u2014 our own offline discovery tab (this screen)\\n"
-        +       "\\u2022 Recording-compatible audio \\u2014 screen recordings keep their game sound\\n"
-        +       "\\nEVERYTHING WE'VE ADDED\\n"
+        +       "WHAT'S NEW IN BANNERHUB v7 (GameHub 7.0)\\n"
+        +       "\\u2022 Built on GameHub 7.0 \\u2014 Steam, Epic and GOG are built in\\n"
+        +       "\\u2022 Everything runs through the BannerHub server \\u2014 no GameHub account, GameHub never sees your device\\n"
+        +       "\\u2022 Newest components \\u2014 FEX, Cross86, rutabaga drivers, DXVK and VKD3D from GameHub 7's catalog\\n"
+        +       "\\u2022 Component Manager \\u2014 add your own FEX / cross86 / DXVK / VKD3D packages and GPU drivers\\n"
+        +       "\\n"
+        +       "EVERYTHING WE'VE ADDED\\n"
         +       "\\u2022 No-login launch \\u2014 straight to your library, no account needed\\n"
-        +       "\\u2022 Offline play for imported PC games (works in airplane mode)\\n"
+        +       "\\u2022 Privacy \\u2014 analytics, ads tracking, push and play-time reports switched off\\n"
         +       "\\u2022 PC-accurate controller vibration & rumble, with per-game settings\\n"
-        +       "\\u2022 GPU spoof for better game compatibility\\n"
-        +       "\\u2022 Legacy GLES2 renderer toggle\\n"
-        +       "\\u2022 Strict per-game settings store\\n"
-        +       "\\u2022 PC Game Settings & Game ID menu rows\\n"
-        +       "\\u2022 BannerHub component catalog \\u2014 drivers, DXVK, VKD3D, translators\\n"
+        +       "\\u2022 Game ID for launching from Beacon / ES-DE / Daijishou\\n"
+        +       "\\u2022 In-game performance overlay and root tools\\n"
         +       "\\u2022 Custom BannerHub branding & app icon\\n"
         +       "\\u2022 Muted UI click sounds\\n"
         +       "\\nTap below to view the project on GitHub.\"}"
         + "]},"
 
-        // ── Stores rail (real bundled GOG logo) ──────────────
+        // ── Stores rail ──────────────────────────────────────
+        // 7.0.0: GOG card removed (GameHub 7 has GOG built in).
         + "{\"title\":\"Your stores\",\"type\":\"shortcuts\",\"cards\":["
-        +   "{\"label\":\"GOG\",\"subtitle\":\"Sign in & browse your library\",\"action\":\"gog\",\"icon\":\"bh_explore_gog\"}"
+        +   "{\"label\":\"Banner Tools\",\"subtitle\":\"Vibration, Game ID, Overlay, Root, Components\",\"action\":\"bannertools\",\"icon\":\"bh_explore_logo\"}"
         + "]}"
 
         + "]}";
@@ -303,6 +303,10 @@ public final class BhExploreManifest {
                     if (cj == null) continue;
                     String action = cj.optString("action", "");
                     if (action.isEmpty()) continue;
+                    // 7.0.0: BannerHub's own GOG screen is not shipped (GameHub 7
+                    // has GOG built in); drop "gog" cards, including ones from an
+                    // older remote/override manifest, so they never dead-launch.
+                    if ("gog".equals(action)) continue;
                     cards.add(new Card(
                         cj.optString("label", action),
                         cj.optString("subtitle", null),

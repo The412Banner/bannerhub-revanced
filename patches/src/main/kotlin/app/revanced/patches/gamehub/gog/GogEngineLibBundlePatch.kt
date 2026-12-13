@@ -63,6 +63,9 @@ val gogEngineLibBundlePatch = resourcePatch(
         "(assets/blsteam_cacert.pem). Additive — no stock lib is touched. " +
         "GogDownloadManager uses it when the 'Rust engine (fast)' switch is " +
         "on and the library loads; otherwise the Java loop runs unchanged.",
+    // 7.0.0: off by default — GameHub 7 has GOG built in (Game Library plugin) /
+    // the recording-audio switch has no host anchor on 7.0 (BannerHub v7, user 12-13).
+    use = false,
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
 

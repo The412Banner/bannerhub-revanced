@@ -54,6 +54,9 @@ val gogMenuRowPatch = bytecodePatch(
         "Mode-independent entry point (works in handheld + explore); the " +
         "seeded library card only covers handheld. Injects after the " +
         "existing rows so stock behaviour is preserved.",
+    // 7.0.0: off by default — GameHub 7 has GOG built in (Game Library plugin) /
+    // the recording-audio switch has no host anchor on 7.0 (BannerHub v7, user 12-13).
+    use = false,
 ) {
     compatibleWith(GAMEHUB_PACKAGE(GAMEHUB_VERSION))
     // Injection 3's Lell label key is resolved by the SINGLE shared
